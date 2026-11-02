@@ -1,13 +1,11 @@
 /**
- * TechNexa API service.
+ * TechNexa API service for public data.
  *
  * The backend URL can be overridden with VITE_API_BASE_URL in a local .env
- * file. Only non-sensitive, public health data is requested here.
+ * file. Authenticated requests live in authApi.ts and http.ts.
  */
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
-).replace(/\/+$/, '')
+import { API_BASE_URL } from './http'
 
 export type HealthResponse = {
   status: string

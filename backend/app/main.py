@@ -3,8 +3,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.core.config import settings
@@ -22,11 +24,33 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "Backend foundation for TechNexa, an engineering students' learning "
-        "platform. Phase 2 provides health checks and the initial database schema."
+        "Backend for TechNexa, an engineering students' learning platform. "
+        "Phase 3 adds student registration, JWT login, and role-based access."
     ),
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    _request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Return validation errors without echoing submitted values.
+
+    FastAPI's default 422 body includes the invalid input, which could expose
+    passwords. Only the location, message, and error type are returned here.
+    """
+    errors = [
+        {
+            "loc": list(error.get("loc", [])),
+            "msg": error.get("msg", "Invalid value"),
+            "type": error.get("type", "value_error"),
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
 
 app.add_middleware(
     CORSMiddleware,

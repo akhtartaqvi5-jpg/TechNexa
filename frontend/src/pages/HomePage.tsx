@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import BackendStatus from '../components/BackendStatus'
 import FeatureCard from '../components/FeatureCard'
 import { Icon } from '../components/Icons'
@@ -70,17 +71,17 @@ const roadmap = [
   },
   {
     phase: 'Phase 3',
-    title: 'Documents and search',
+    title: 'Accounts and access',
     description:
-      'PYQ and notes browsing, smart search, and handwritten note recognition.',
-    status: 'Next',
+      'Student registration, JWT sign-in, safe profiles, and role-based authorization.',
+    status: 'Complete',
   },
   {
     phase: 'Phase 4',
-    title: 'Accounts and moderation',
+    title: 'Documents and search',
     description:
-      'Student libraries, admin review, and document approval workflows.',
-    status: 'Planned',
+      'PYQ and notes browsing, smart search, OCR, and admin moderation workflows.',
+    status: 'Next',
   },
 ]
 
@@ -130,23 +131,29 @@ export default function HomePage() {
               TechNexa brings previous year question papers, study notes,
               smart document search, and answer retrieval into one focused
               workspace — built for engineering students who want to prepare
-              with clarity.
+              with clarity. Create a student account to sign in securely.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a
-                href="#features"
+              <Link
+                to="/register"
                 className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
               >
-                Explore the platform
+                Create your account
                 <Icon name="arrow" className="h-4 w-4" />
-              </a>
+              </Link>
               <a
-                href="#roadmap"
+                href="#features"
                 className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
               >
-                See what&apos;s next
+                Explore the platform
               </a>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+              >
+                Sign in
+              </Link>
             </div>
 
             <ul className="mt-10 flex flex-wrap gap-2" aria-label="Technology stack">
@@ -203,8 +210,9 @@ export default function HomePage() {
               <BackendStatus />
 
               <p className="mt-3 text-[11px] leading-5 text-slate-400">
-                These modules are part of the TechNexa roadmap. Phase 2 adds the
-                backend foundation; document features arrive in Phase 3.
+                These modules are part of the TechNexa roadmap. Phase 3 adds
+                student accounts and secure sign-in; document features arrive
+                next.
               </p>
             </div>
           </div>
@@ -305,9 +313,10 @@ export default function HomePage() {
             </p>
             <p className="mt-4 text-base leading-7 text-slate-400">
               The long-term goal is simple: ask a question, get a grounded
-              answer, and see exactly where it came from. The current phase
-              establishes the backend foundation that later document and search
-              features will build on.
+              answer, and see exactly where it came from. The current phase adds
+              secure student accounts and role-based access on top of the
+              backend foundation that later document and search features will
+              build on.
             </p>
           </div>
 
@@ -321,6 +330,8 @@ export default function HomePage() {
                 'Tailwind CSS integration and design tokens',
                 'FastAPI backend with health endpoints',
                 'SQLite database with the initial schema',
+                'Student registration and JWT-based sign-in',
+                'Role-based authorization with admin-only provisioning',
                 'Responsive homepage with a live API status check',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
@@ -335,8 +346,8 @@ export default function HomePage() {
               ))}
             </ul>
             <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-5 text-slate-400">
-              Authentication, uploads, OCR, search, and AI features are
-              intentionally not part of this phase.
+              Document uploads, OCR, search, AI features, and the admin
+              dashboard are intentionally not part of this phase.
             </p>
           </div>
         </div>

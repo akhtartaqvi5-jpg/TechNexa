@@ -2,6 +2,7 @@
 
 from sqlalchemy import inspect, text
 
+from app.core.config import settings
 from app.database.connection import engine
 
 EXPECTED_TABLES = {
@@ -21,7 +22,7 @@ def test_health_endpoint(client):
     body = response.json()
     assert body["status"] == "ok"
     assert body["service"] == "TechNexa API"
-    assert body["version"] == "0.2.0"
+    assert body["version"] == settings.app_version
     assert body["message"] == "TechNexa backend is running."
 
 
