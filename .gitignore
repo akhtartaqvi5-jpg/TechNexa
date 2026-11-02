@@ -46,6 +46,9 @@ instance/
 
 # Local databases and generated data
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 uploads/

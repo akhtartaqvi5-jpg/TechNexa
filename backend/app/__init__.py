@@ -1,0 +1,1 @@
+"""TechNexa backend application package."""

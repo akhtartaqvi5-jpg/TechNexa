@@ -1,3 +1,4 @@
+import BackendStatus from '../components/BackendStatus'
 import FeatureCard from '../components/FeatureCard'
 import { Icon } from '../components/Icons'
 import type { IconName } from '../components/Icons'
@@ -64,15 +65,15 @@ const roadmap = [
     phase: 'Phase 2',
     title: 'Backend API',
     description:
-      'FastAPI, SQLAlchemy, and SQLite — document uploads, metadata, and core endpoints.',
-    status: 'Next',
+      'FastAPI, SQLAlchemy, and SQLite — health checks and the initial database schema.',
+    status: 'Complete',
   },
   {
     phase: 'Phase 3',
     title: 'Documents and search',
     description:
       'PYQ and notes browsing, smart search, and handwritten note recognition.',
-    status: 'Planned',
+    status: 'Next',
   },
   {
     phase: 'Phase 4',
@@ -88,8 +89,8 @@ const stack = [
   'TypeScript',
   'Vite',
   'Tailwind CSS',
-  'FastAPI (Phase 2)',
-  'SQLite (Phase 2)',
+  'FastAPI',
+  'SQLite',
 ]
 
 const workspaceItems: { icon: IconName; label: string; meta: string }[] = [
@@ -199,9 +200,11 @@ export default function HomePage() {
                 ))}
               </ul>
 
-              <p className="mt-4 border-t border-white/10 pt-4 text-[11px] leading-5 text-slate-400">
-                These modules are part of the TechNexa roadmap. Phase 1 includes
-                the frontend foundation only.
+              <BackendStatus />
+
+              <p className="mt-3 text-[11px] leading-5 text-slate-400">
+                These modules are part of the TechNexa roadmap. Phase 2 adds the
+                backend foundation; document features arrive in Phase 3.
               </p>
             </div>
           </div>
@@ -302,21 +305,23 @@ export default function HomePage() {
             </p>
             <p className="mt-4 text-base leading-7 text-slate-400">
               The long-term goal is simple: ask a question, get a grounded
-              answer, and see exactly where it came from. This phase establishes
-              the frontend foundation that every later feature will build on.
+              answer, and see exactly where it came from. The current phase
+              establishes the backend foundation that later document and search
+              features will build on.
             </p>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
             <h3 className="text-sm font-semibold text-white">
-              Included in Phase 1
+              Included so far
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-slate-400">
               {[
                 'React + TypeScript frontend powered by Vite',
                 'Tailwind CSS integration and design tokens',
-                'Scalable folder structure for future modules',
-                'Responsive placeholder homepage',
+                'FastAPI backend with health endpoints',
+                'SQLite database with the initial schema',
+                'Responsive homepage with a live API status check',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <span
@@ -330,7 +335,7 @@ export default function HomePage() {
               ))}
             </ul>
             <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-5 text-slate-400">
-              Accounts, databases, document uploads, and AI features are
+              Authentication, uploads, OCR, search, and AI features are
               intentionally not part of this phase.
             </p>
           </div>

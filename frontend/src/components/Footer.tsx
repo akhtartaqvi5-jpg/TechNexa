@@ -14,8 +14,8 @@ export default function Footer() {
         </div>
 
         <p className="text-xs text-slate-400">
-          © {year} TechNexa · Phase 1 frontend foundation · Built with React,
-          TypeScript, Vite, and Tailwind CSS.
+          © {year} TechNexa · Phase 2 backend foundation · Built with React,
+          TypeScript, Vite, Tailwind CSS, FastAPI, and SQLite.
         </p>
       </div>
     </footer>
