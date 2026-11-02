@@ -89,7 +89,7 @@ class Settings:
     """Runtime settings for the TechNexa API."""
 
     app_name: str = "TechNexa API"
-    app_version: str = "0.3.0"
+    app_version: str = "0.4.0"
     app_env: str = APP_ENV
     api_prefix: str = "/api"
     database_url: str = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)

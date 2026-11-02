@@ -1,12 +1,8 @@
-import type { ReactNode } from 'react'
+import { Outlet } from 'react-router-dom'
 import Footer from '../components/Footer'
 import Navbar from '../components/Navbar'
 
-type MainLayoutProps = {
-  children: ReactNode
-}
-
-export default function MainLayout({ children }: MainLayoutProps) {
+export default function MainLayout() {
   return (
     <div id="top" className="flex min-h-screen flex-col">
       <a
@@ -18,7 +14,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
       <Navbar />
       <main id="main-content" className="flex-1">
-        {children}
+        <Outlet />
       </main>
       <Footer />
     </div>

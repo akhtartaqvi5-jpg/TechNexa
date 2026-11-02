@@ -8,6 +8,12 @@ export type IconName =
   | 'analysis'
   | 'answers'
   | 'arrow'
+  | 'branch'
+  | 'calendar'
+  | 'book'
+  | 'filter'
+  | 'chevronRight'
+  | 'refresh'
 
 const paths: Record<IconName, ReactNode> = {
   papers: (
@@ -47,6 +53,34 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  branch: (
+    <>
+      <circle cx="6" cy="5" r="2" />
+      <circle cx="18" cy="5" r="2" />
+      <circle cx="12" cy="19" r="2" />
+      <path d="M6 7v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V7M12 13v4" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M8 3v4M16 3v4M3 10h18" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2V5Z" />
+      <path d="M20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 0 2-2V5Z" />
+    </>
+  ),
+  filter: <path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" />,
+  chevronRight: <path d="m9 6 6 6-6 6" />,
+  refresh: (
+    <>
+      <path d="M20 11a8 8 0 1 0-2 5" />
+      <path d="M20 4v7h-7" />
+    </>
+  ),
 }
 
 type IconProps = {

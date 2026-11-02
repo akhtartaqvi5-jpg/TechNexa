@@ -7,11 +7,13 @@ bring previous year question papers (PYQs), study notes, smart document search,
 handwritten notes recognition, frequently-asked-question analysis, and grounded
 answer retrieval into one focused workspace.
 
-> **Project status: Phase 3 — Authentication and user roles.**
+> **Project status: Phase 4A — Academic catalogue and repository foundation.**
 > The project has a React frontend, a FastAPI backend, an initialized SQLite
-> schema, student registration, JWT sign-in, and role-based authorization.
-> Document uploads, OCR, search, AI features, the admin dashboard, and
-> deployment are intentionally **not** implemented yet.
+> schema, student registration, JWT sign-in, role-based authorization, a
+> browsable academic catalogue, safe public document metadata, and admin-only
+> catalogue management. Document uploads, downloads, the PDF viewer, OCR,
+> search, AI features, the admin dashboard, and deployment are intentionally
+> **not** implemented yet.
 
 ---
 
@@ -58,27 +60,37 @@ TechNexa/
 │   │   │   ├── routes/
 │   │   │   │   ├── health.py      # /health and /health/database
 │   │   │   │   ├── auth.py        # register, login, me, logout
-│   │   │   │   └── admin.py       # minimal admin-only status endpoint
+│   │   │   │   ├── branches.py    # public branch listing/detail
+│   │   │   │   ├── semesters.py   # public semester listing
+│   │   │   │   ├── subjects.py    # public subject listing/detail
+│   │   │   │   ├── documents.py   # approved shared document metadata
+│   │   │   │   ├── admin.py       # minimal admin-only status endpoint
+│   │   │   │   └── admin_catalogue.py  # admin catalogue CRUD
 │   │   │   └── router.py          # Aggregates API routers
 │   │   ├── core/
 │   │   │   ├── config.py          # Settings, CORS, JWT secret, expiry
 │   │   │   └── security.py        # Argon2 hashing and JWT helpers
 │   │   ├── database/
 │   │   │   ├── base.py            # Declarative base + init_db()
-│   │   │   └── connection.py      # Engine, session factory, get_db()
+│   │   │   ├── connection.py      # Engine, session factory, get_db()
+│   │   │   └── migrations.py      # Additive Phase 4A SQLite upgrades
 │   │   ├── models/
 │   │   │   ├── user.py            # User
 │   │   │   ├── academic.py        # Branch, Semester, Subject
 │   │   │   └── document.py        # Document, DocumentChunk
 │   │   ├── schemas/
-│   │   │   └── auth.py            # Auth request/response schemas
+│   │   │   ├── auth.py            # Auth request/response schemas
+│   │   │   ├── academic.py        # Catalogue request/response schemas
+│   │   │   └── documents.py       # Safe public document metadata schemas
 │   │   └── main.py                # FastAPI app, CORS, validation handler
 │   ├── scripts/
-│   │   └── create_admin.py        # Interactive admin provisioning
+│   │   ├── create_admin.py        # Interactive admin provisioning
+│   │   └── seed_semesters.py      # Optional idempotent semesters 1–8
 │   ├── tests/
 │   │   ├── conftest.py            # Isolated temporary test database
 │   │   ├── test_health.py         # Health regression tests
-│   │   └── test_auth.py           # Auth, token, and role tests
+│   │   ├── test_auth.py           # Auth, token, and role tests
+│   │   └── test_catalogue.py      # Catalogue, authorization, visibility
 │   ├── data/                      # Created automatically; holds technexa.db
 │   ├── .env.example
 │   ├── pytest.ini
@@ -90,14 +102,14 @@ TechNexa/
 │   │   └── robots.txt
 │   ├── src/
 │   │   ├── assets/                # Future images and static assets
-│   │   ├── components/            # Navbar, Footer, FormField, PasswordField…
+│   │   ├── components/            # Navbar, Footer, PageHeader, AsyncState…
 │   │   ├── context/               # AuthProvider and auth context
-│   │   ├── hooks/                 # useAuth, useBackendHealth
+│   │   ├── hooks/                 # useAuth, useBackendHealth, useApiQuery
 │   │   ├── layouts/               # MainLayout, AuthLayout
-│   │   ├── pages/                 # HomePage, LoginPage, RegisterPage
-│   │   ├── services/              # http, authApi, api, tokenStorage
+│   │   ├── pages/                 # Home, auth, branches, subjects, repository
+│   │   ├── services/              # http, authApi, api, catalogueApi
 │   │   ├── types/                 # Shared TypeScript types
-│   │   ├── utils/                 # Client-side form validation
+│   │   ├── utils/                 # Form validation, API error helpers
 │   │   ├── App.css
 │   │   ├── App.tsx                # Routes
 │   │   ├── index.css
@@ -193,7 +205,47 @@ characters, or a known placeholder value.
 | POST   | `/api/auth/login`      | Public      | Authenticate and receive a JWT.              |
 | GET    | `/api/auth/me`         | Bearer JWT  | Return the authenticated user's safe profile.|
 | POST   | `/api/auth/logout`     | Public      | Acknowledge client-side logout (`204`).      |
+| GET    | `/api/branches`        | Public      | List engineering branches.                   |
+| GET    | `/api/branches/{id}`   | Public      | Get one branch.                              |
+| GET    | `/api/semesters`       | Public      | List configured semesters.                   |
+| GET    | `/api/subjects`        | Public      | List subjects with filters and pagination.   |
+| GET    | `/api/subjects/{id}`   | Public      | Get one subject with branch and semester.    |
+| GET    | `/api/documents`       | Public      | List approved shared document metadata.      |
+| GET    | `/api/documents/{id}`  | Public      | Get one approved shared document.            |
 | GET    | `/api/admin/status`    | Admin JWT   | Minimal admin-only authorization probe.      |
+
+Admin catalogue management (all require an admin Bearer JWT):
+
+| Method | Path                              | Purpose                              |
+| ------ | --------------------------------- | ------------------------------------ |
+| POST   | `/api/admin/branches`             | Create a branch.                     |
+| PATCH  | `/api/admin/branches/{id}`        | Update a branch name or code.        |
+| DELETE | `/api/admin/branches/{id}`        | Delete an unreferenced branch.       |
+| POST   | `/api/admin/semesters`            | Create a semester (1–8).             |
+| PATCH  | `/api/admin/semesters/{id}`       | Update a semester number.            |
+| DELETE | `/api/admin/semesters/{id}`       | Delete an unreferenced semester.     |
+| POST   | `/api/admin/subjects`             | Create a subject.                    |
+| PATCH  | `/api/admin/subjects/{id}`        | Update a subject.                    |
+| DELETE | `/api/admin/subjects/{id}`        | Delete a subject with no documents.  |
+
+`/api/subjects` accepts `branch_id`, `semester_id`, `q`, `page`, and
+`page_size`. `/api/documents` accepts `branch_id`, `semester_id`, `subject_id`,
+`document_type`, `exam_year`, `q`, `page`, and `page_size`. List responses use
+the shape `{"items": [...], "total": 0, "page": 1, "page_size": 20}`.
+
+### Catalogue and repository behaviour
+
+- Public catalogue endpoints need no authentication.
+- Subject codes are unique within a branch; branch names/codes and semester
+  numbers are unique across the catalogue.
+- Deleting a branch or semester with subjects, or a subject with documents,
+  returns `409 Conflict` with a clear message.
+- Public document responses include only safe metadata: title, type,
+  visibility, status, exam year, upload date, and subject/branch/semester
+  summaries. `file_path` and `owner_id` are never returned.
+- Only documents with `status="approved"` **and** visibility `shared` or
+  `public` appear publicly. Pending, rejected, removed, and private documents
+  return `404` on the public detail endpoint.
 
 ### Register
 
@@ -296,7 +348,7 @@ endpoint, not the Phase 4 admin dashboard.
 {
   "status": "ok",
   "service": "TechNexa API",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "message": "TechNexa backend is running."
 }
 ```
@@ -393,15 +445,29 @@ Tables created:
 | Table             | Purpose                                                   |
 | ----------------- | --------------------------------------------------------- |
 | `users`           | Student and admin accounts with Argon2 password hashes.   |
-| `branches`        | Engineering branches with unique names and codes.         |
+| `branches`        | Engineering branches with unique names/codes and `created_at`. |
 | `semesters`       | Semester numbers with a positive-number check.            |
 | `subjects`        | Subjects linked to a branch and semester.                 |
-| `documents`       | Document metadata linked to an owner and subject.         |
+| `documents`       | Document metadata with status, visibility, and optional `exam_year`. |
 | `document_chunks` | Extracted page text linked to a document.                 |
 
-The Phase 3 work reuses the existing `users` table. No tables were dropped,
-recreated, or reset, and no existing records were modified. A single temporary
-browser-test account was created during verification and removed afterwards.
+### Phase 4A schema upgrade
+
+`app/database/migrations.py` runs after `create_all()` on every startup. It
+adds the two Phase 4A columns only when they are missing:
+
+- `branches.created_at` — `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`.
+- `documents.exam_year` — nullable `INTEGER`, with an index.
+
+The upgrade uses additive `ALTER TABLE ... ADD COLUMN` statements. It never
+drops or recreates a table and never deletes or rewrites existing rows. The
+development database was upgraded in place and still contains the same tables.
+
+Phase 4A reuses the existing catalogue and document tables. No tables were
+dropped, recreated, or reset, and no pre-existing records were modified.
+Temporary catalogue rows and a temporary browser-test account used for manual
+verification were removed afterwards; the real database is empty in all six
+tables, as it was before Phase 4A.
 
 ## Frontend setup
 
@@ -417,12 +483,25 @@ The frontend runs at `http://localhost:5173/`.
 
 Routes:
 
-| Path        | Page          | Access                                      |
-| ----------- | ------------- | ------------------------------------------- |
-| `/`         | Homepage      | Public                                      |
-| `/login`    | Login         | Public; authenticated users redirect home.  |
-| `/register` | Registration  | Public; authenticated users redirect home.  |
-| `*`         | Redirect      | Unknown paths redirect to `/`.              |
+| Path                                              | Page             | Access                                      |
+| ------------------------------------------------- | ---------------- | ------------------------------------------- |
+| `/`                                               | Homepage         | Public                                      |
+| `/branches`                                       | Branch browsing  | Public                                      |
+| `/branches/:branchId`                             | Semester choice  | Public                                      |
+| `/branches/:branchId/semesters/:semesterId`       | Subject browsing | Public                                      |
+| `/subjects/:subjectId`                            | Subject detail   | Public                                      |
+| `/repository`                                     | Repository       | Public                                      |
+| `/login`                                          | Login            | Public; authenticated users redirect home.  |
+| `/register`                                       | Registration     | Public; authenticated users redirect home.  |
+| `*`                                               | Redirect         | Unknown paths redirect to `/`.              |
+
+The catalogue journey is **Home → Branch → Semester → Subject → Resources**.
+Each page loads real API data and shows dedicated loading, error, and empty
+states. The subject page displays “No resources available yet” when a subject
+has no approved shared resources. The repository supports branch, semester,
+subject, document type, exam year, title search, and pagination filters.
+`useApiQuery` aborts stale requests, and keyed result components reset the
+loading state when filters or route parameters change.
 
 The homepage, features, roadmap, and API status remain publicly accessible
 without signing in. The navbar shows **Sign in / Create account** when
@@ -454,12 +533,14 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Phase 3 covers 13 auth tests plus 5 health regression tests (18 total):
-successful registration, duplicate email, password hashing, successful login,
-wrong password, unknown email, invalid JWT, expired JWT, `/me` with and without
-authentication, student blocked from admin, admin access, registration cannot
-create an admin, validation errors do not echo passwords, logout, and the
-existing health endpoints.
+Phase 4A brings the total to **36 tests**: 13 auth tests, 5 health regression
+tests, and 18 catalogue/repository tests. The Phase 4A tests cover public branch,
+semester, and subject listings; subject filtering by branch and semester; admin
+branch and subject creation, update, and deletion; duplicate semester numbers;
+student and unauthenticated denial; invalid branch or semester references;
+duplicate subject codes; deletion protection; and the public document visibility
+rules. They verify that pending, rejected, removed, and private documents are
+excluded and that `file_path`/`owner_id` never appear in public responses.
 
 Frontend checks:
 
@@ -471,11 +552,13 @@ npm.cmd run build
 
 The production build is written to `frontend/dist/`.
 
-Manual browser verification covered registration with a mixed-case email,
-success feedback and redirect to login, login, navbar authentication state,
-reload persistence, logout, invalid login feedback, duplicate email feedback,
-invalid/expired token handling, authenticated redirect away from `/login`, and
-390 px mobile layouts for both auth pages.
+Manual browser verification covered the full public journey
+(Home → CSE branch → Semester 3 → subject list → subject detail), subject search,
+repository filters for branch/semester/subject/type/exam year/title, the
+“No resources available yet” and “No branches yet” empty states, a `404`
+catalogue error state, login and registration with a temporary account, logout,
+and 390 px mobile layouts for the subject and repository pages. Temporary demo
+catalogue rows and the temporary account were removed afterwards.
 
 ## Available frontend scripts
 
@@ -497,32 +580,38 @@ Tailwind CSS v4 is wired up through the official Vite plugin:
 There is no `tailwind.config.js` in v4. To customize the theme, extend the
 `@theme` block in `src/index.css`.
 
-## Phase 3 scope
+## Phase 4A scope
 
 Implemented:
 
-- Student registration with validation, normalized emails, and duplicate
-  rejection.
-- Argon2id password hashing and generic login errors.
-- JWT access tokens with expiry and signature/claim validation.
-- `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/logout`.
-- `student` and `admin` roles with reusable authorization dependencies.
-- Interactive admin provisioning and a minimal admin-only status endpoint.
-- Environment-based JWT configuration with production safety checks.
-- Login and registration pages with responsive layouts, show/hide password,
-  validation, loading/error states, success feedback, redirects, and logout.
-- Auth state restoration, expiry handling, and unauthorized response handling.
-- Automated auth tests, isolated test database, lint, and production build.
+- Public branch, semester, and subject read APIs with filters and pagination.
+- Admin-only branch, semester, and subject create/update/delete APIs protected
+  by `require_admin`; students receive `403` and anonymous callers `401`.
+- Relationship validation, duplicate-code rejection, and deletion protection
+  for referenced catalogue records.
+- Safe public repository metadata for approved documents with `shared` or
+  `public` visibility. Pending, rejected, removed, and private documents are
+  excluded, and file paths/owner IDs are never exposed.
+- Additive SQLite upgrade for `branches.created_at` and
+  `documents.exam_year`; no tables are dropped or recreated.
+- Responsive branch, semester, subject, subject-detail, and repository pages
+  with loading, error, empty, and pagination states.
+- 18 new catalogue/repository tests plus the existing auth and health suites.
+- Optional idempotent `scripts/seed_semesters.py` for semesters 1–8.
+
+Admin catalogue management is API-only in Phase 4A; there is no admin dashboard
+UI yet. Initial catalogue data is not inserted automatically. An administrator
+can create branches and subjects through the admin APIs, and may optionally run
+`python -m scripts.seed_semesters` to create semesters 1–8.
 
 Not implemented (reserved for later phases):
 
-- Password reset or email verification.
-- Google or Apple login / OAuth.
-- Document upload or download.
+- Physical PDF or image uploads, file downloads, or a PDF viewer.
 - OCR or handwriting recognition.
-- AI or semantic search, question-frequency analysis.
-- Admin dashboard or external answer retrieval.
-- Deployment.
+- AI or semantic search, question-frequency analysis, exam trend charts.
+- Answer Bank or external information retrieval.
+- Admin dashboard UI or deployment.
+- Password reset, email verification, or OAuth.
 
 ## Roadmap
 
@@ -532,8 +621,12 @@ Not implemented (reserved for later phases):
    health endpoints, and frontend connection status.
 3. **Phase 3 — Accounts and access** ✅ Student registration, JWT sign-in,
    role-based authorization, and authentication UI.
-4. **Phase 4 — Documents and search** Next: PYQ/notes browsing, uploads, smart
-   search, OCR, and admin moderation workflows.
+4. **Phase 4A — Academic catalogue and repository foundation** ✅ Branches,
+   semesters, subjects, public repository metadata, and admin catalogue APIs.
+5. **Phase 4B — Uploads and moderation** Next: document uploads, review
+   workflows, and file delivery.
+6. **Phase 5 — Search and insights** Smart search, OCR, frequently asked
+   analysis, and grounded answer retrieval.
 
 ## License
 

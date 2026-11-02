@@ -25,7 +25,8 @@ app = FastAPI(
     version=settings.app_version,
     description=(
         "Backend for TechNexa, an engineering students' learning platform. "
-        "Phase 3 adds student registration, JWT login, and role-based access."
+        "Phase 4A adds the academic catalogue, repository metadata browsing, "
+        "and admin-only catalogue management."
     ),
     lifespan=lifespan,
 )

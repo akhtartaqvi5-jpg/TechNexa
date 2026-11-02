@@ -42,6 +42,7 @@ class Document(Base):
     subject_id: Mapped[int | None] = mapped_column(
         ForeignKey("subjects.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    exam_year: Mapped[int | None] = mapped_column(nullable=True, index=True)
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

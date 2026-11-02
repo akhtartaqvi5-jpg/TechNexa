@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import DeclarativeBase
 
 from app.database.connection import engine
+from app.database.migrations import apply_schema_updates
 
 
 class Base(DeclarativeBase):
@@ -26,3 +27,4 @@ def init_db() -> None:
     import app.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    apply_schema_updates()

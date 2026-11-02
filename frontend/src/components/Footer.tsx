@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 const year = new Date().getFullYear()
 
 export default function Footer() {
@@ -13,8 +15,29 @@ export default function Footer() {
           </p>
         </div>
 
+        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link
+            to="/branches"
+            className="text-slate-400 transition-colors hover:text-white"
+          >
+            Catalogue
+          </Link>
+          <Link
+            to="/repository"
+            className="text-slate-400 transition-colors hover:text-white"
+          >
+            Repository
+          </Link>
+          <Link
+            to="/login"
+            className="text-slate-400 transition-colors hover:text-white"
+          >
+            Sign in
+          </Link>
+        </nav>
+
         <p className="text-xs text-slate-400">
-          © {year} TechNexa · Phase 3 student accounts · Built with React,
+          © {year} TechNexa · Phase 4A academic catalogue · Built with React,
           TypeScript, Vite, Tailwind CSS, FastAPI, and SQLite.
         </p>
       </div>

@@ -77,11 +77,25 @@ const roadmap = [
     status: 'Complete',
   },
   {
-    phase: 'Phase 4',
-    title: 'Documents and search',
+    phase: 'Phase 4A',
+    title: 'Academic catalogue',
     description:
-      'PYQ and notes browsing, smart search, OCR, and admin moderation workflows.',
+      'Branches, semesters, subjects, and safe public repository metadata with admin-only catalogue management.',
+    status: 'Complete',
+  },
+  {
+    phase: 'Phase 4B',
+    title: 'Uploads and moderation',
+    description:
+      'Document uploads, review workflows, and file delivery for approved resources.',
     status: 'Next',
+  },
+  {
+    phase: 'Phase 5',
+    title: 'Search and insights',
+    description:
+      'Smart search, OCR, frequently asked analysis, and grounded answer retrieval.',
+    status: 'Planned',
   },
 ]
 
@@ -128,26 +142,26 @@ export default function HomePage() {
             </p>
 
             <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
-              TechNexa brings previous year question papers, study notes,
-              smart document search, and answer retrieval into one focused
-              workspace — built for engineering students who want to prepare
-              with clarity. Create a student account to sign in securely.
+              TechNexa brings previous year question papers, study notes, and a
+              structured academic catalogue into one focused workspace. Browse
+              branches, semesters, and subjects right now, then create a
+              student account for secure access.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                to="/register"
+                to="/branches"
                 className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
               >
-                Create your account
+                Browse the catalogue
                 <Icon name="arrow" className="h-4 w-4" />
               </Link>
-              <a
-                href="#features"
+              <Link
+                to="/register"
                 className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
               >
-                Explore the platform
-              </a>
+                Create your account
+              </Link>
               <Link
                 to="/login"
                 className="inline-flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
@@ -210,9 +224,9 @@ export default function HomePage() {
               <BackendStatus />
 
               <p className="mt-3 text-[11px] leading-5 text-slate-400">
-                These modules are part of the TechNexa roadmap. Phase 3 adds
-                student accounts and secure sign-in; document features arrive
-                next.
+                The catalogue is live in Phase 4A: browse branches, semesters,
+                subjects, and approved repository metadata. Uploads and
+                moderation arrive in Phase 4B.
               </p>
             </div>
           </div>
@@ -259,7 +273,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {roadmap.map((item) => {
               const isComplete = item.status === 'Complete'
 
@@ -313,10 +327,10 @@ export default function HomePage() {
             </p>
             <p className="mt-4 text-base leading-7 text-slate-400">
               The long-term goal is simple: ask a question, get a grounded
-              answer, and see exactly where it came from. The current phase adds
-              secure student accounts and role-based access on top of the
-              backend foundation that later document and search features will
-              build on.
+              answer, and see exactly where it came from. Phase 4A adds a
+              browsable academic catalogue and safe public repository metadata
+              on top of the authentication foundation that later upload,
+              moderation, and search features will build on.
             </p>
           </div>
 
@@ -332,6 +346,9 @@ export default function HomePage() {
                 'SQLite database with the initial schema',
                 'Student registration and JWT-based sign-in',
                 'Role-based authorization with admin-only provisioning',
+                'Academic catalogue for branches, semesters, and subjects',
+                'Public repository metadata for approved, shared documents',
+                'Admin-only catalogue management APIs',
                 'Responsive homepage with a live API status check',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
@@ -346,8 +363,9 @@ export default function HomePage() {
               ))}
             </ul>
             <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-5 text-slate-400">
-              Document uploads, OCR, search, AI features, and the admin
-              dashboard are intentionally not part of this phase.
+              Physical uploads, downloads, the PDF viewer, OCR, search,
+              analytics, and the admin dashboard are intentionally not part of
+              this phase.
             </p>
           </div>
         </div>
