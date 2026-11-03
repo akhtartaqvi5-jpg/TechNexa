@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
 import DocumentPreview from '../components/DocumentPreview'
+import DocumentProcessingBadge from '../components/DocumentProcessingBadge'
+import DocumentProcessingPanel from '../components/DocumentProcessingPanel'
 import DocumentStatusBadge from '../components/DocumentStatusBadge'
 import { Icon } from '../components/Icons'
 import PageHeader from '../components/PageHeader'
@@ -52,6 +54,7 @@ function ModerationListItem({
     >
       <div className="flex flex-wrap items-center gap-2">
         <DocumentStatusBadge status={document.status} />
+        <DocumentProcessingBadge status={document.processing_status} />
         <span className="text-[11px] text-slate-500">
           {documentTypeLabels[document.document_type]}
         </span>
@@ -371,6 +374,13 @@ export default function AdminModerationPage() {
                     mode="admin"
                   />
                 </div>
+
+                <DocumentProcessingPanel
+                  key={selected.id}
+                  documentId={selected.id}
+                  token={token}
+                  canReprocess
+                />
 
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                   <h2 className="text-sm font-semibold text-white">

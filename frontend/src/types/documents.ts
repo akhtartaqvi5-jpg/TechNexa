@@ -2,6 +2,9 @@ import type { BranchSummary, DocumentType, Semester } from './catalogue'
 
 export type DocumentStatus = 'pending' | 'approved' | 'rejected' | 'removed'
 export type DocumentVisibility = 'shared' | 'private' | 'public'
+export type ProcessingStatus = 'pending' | 'processing' | 'completed' | 'failed'
+export type PageProcessingStatus = 'completed' | 'needs_review' | 'failed'
+export type ExtractionMethod = 'pdf_text' | 'ocr' | 'none'
 
 export type DocumentSubject = {
   id: number
@@ -34,6 +37,10 @@ export type OwnerDocument = DocumentSummary & {
   approved_at: string | null
   moderation_reason: string | null
   owner_id: number
+  processing_status: ProcessingStatus
+  processing_error: string | null
+  processed_at: string | null
+  page_count: number | null
 }
 
 export type AdminDocument = OwnerDocument & {
@@ -68,6 +75,40 @@ export type ModerationLogEntry = {
 export type ModerationHistory = {
   document_id: number
   items: ModerationLogEntry[]
+}
+
+export type DocumentProcessingStatus = {
+  document_id: number
+  processing_status: ProcessingStatus
+  processing_error: string | null
+  processed_at: string | null
+  page_count: number | null
+  pages_total: number
+  pages_completed: number
+  pages_needs_review: number
+  pages_failed: number
+  ocr_available: boolean
+}
+
+export type ExtractedPage = {
+  page_number: number
+  extracted_text: string
+  extraction_method: ExtractionMethod
+  confidence: number | null
+  processing_status: PageProcessingStatus
+  error_message: string | null
+}
+
+export type ExtractedPageList = {
+  document_id: number
+  items: ExtractedPage[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export type ReprocessResponse = DocumentProcessingStatus & {
+  queued: boolean
 }
 
 export type UploadDocumentInput = {

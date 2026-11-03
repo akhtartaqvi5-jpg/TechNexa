@@ -1,6 +1,7 @@
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ErrorState, LoadingState } from '../components/AsyncState'
 import DocumentPreview from '../components/DocumentPreview'
+import DocumentProcessingPanel from '../components/DocumentProcessingPanel'
 import DocumentStatusBadge from '../components/DocumentStatusBadge'
 import DownloadButton from '../components/DownloadButton'
 import { Icon } from '../components/Icons'
@@ -326,6 +327,17 @@ export default function DocumentDetailPage() {
             </div>
           </aside>
         </div>
+
+        {user && (isAdmin || ownerDocument) && (
+          <div className="mt-8">
+            <DocumentProcessingPanel
+              key={document.id}
+              documentId={document.id}
+              token={token}
+              canReprocess={isAdmin || Boolean(ownerDocument)}
+            />
+          </div>
+        )}
       </section>
     </>
   )

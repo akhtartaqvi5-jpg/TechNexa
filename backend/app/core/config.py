@@ -107,12 +107,76 @@ def _load_uploads_dir() -> Path:
     return (BACKEND_DIR / "uploads").resolve()
 
 
+def _load_bool_env(name: str, default: bool) -> bool:
+    raw_value = os.getenv(name, "").strip().lower()
+    if not raw_value:
+        return default
+    if raw_value in {"1", "true", "yes", "on"}:
+        return True
+    if raw_value in {"0", "false", "no", "off"}:
+        return False
+    raise RuntimeError(f"{name} must be true or false.")
+
+
+def _load_int_env(
+    name: str,
+    default: int,
+    minimum: int,
+    maximum: int,
+) -> int:
+    raw_value = os.getenv(name, str(default)).strip()
+
+    try:
+        value = int(raw_value)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be an integer.") from exc
+
+    if not minimum <= value <= maximum:
+        raise RuntimeError(f"{name} must be between {minimum} and {maximum}.")
+    return value
+
+
+def _load_float_env(
+    name: str,
+    default: float,
+    minimum: float,
+    maximum: float,
+) -> float:
+    raw_value = os.getenv(name, str(default)).strip()
+
+    try:
+        value = float(raw_value)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be a number.") from exc
+
+    if not minimum <= value <= maximum:
+        raise RuntimeError(f"{name} must be between {minimum} and {maximum}.")
+    return value
+
+
+def _load_tesseract_cmd() -> str | None:
+    """Resolve an explicit or common Windows Tesseract installation path."""
+    raw_value = os.getenv("TESSERACT_CMD", "").strip()
+    if raw_value:
+        return str(Path(raw_value).expanduser())
+
+    candidates = [
+        Path(os.getenv("ProgramFiles", "C:/Program Files")) / "Tesseract-OCR" / "tesseract.exe",
+        Path(os.getenv("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Tesseract-OCR" / "tesseract.exe",
+        Path(os.getenv("LOCALAPPDATA", "")) / "Programs" / "Tesseract-OCR" / "tesseract.exe",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
 @dataclass(frozen=True)
 class Settings:
     """Runtime settings for the TechNexa API."""
 
     app_name: str = "TechNexa API"
-    app_version: str = "0.5.0"
+    app_version: str = "0.6.0"
     app_env: str = APP_ENV
     api_prefix: str = "/api"
     database_url: str = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
@@ -124,6 +188,27 @@ class Settings:
     access_token_expire_minutes: int = _load_token_expiry_minutes()
     max_upload_size_bytes: int = _load_max_upload_size_bytes()
     uploads_dir: Path = _load_uploads_dir()
+    processing_enabled: bool = _load_bool_env("PROCESSING_ENABLED", True)
+    processing_workers: int = _load_int_env("PROCESSING_WORKERS", 1, 1, 4)
+    processing_max_pages: int = _load_int_env("PROCESSING_MAX_PAGES", 100, 1, 500)
+    processing_min_text_chars: int = _load_int_env(
+        "PROCESSING_MIN_TEXT_CHARS", 20, 1, 1000
+    )
+    processing_ocr_dpi: int = _load_int_env("PROCESSING_OCR_DPI", 200, 100, 400)
+    processing_ocr_min_confidence: float = _load_float_env(
+        "PROCESSING_OCR_MIN_CONFIDENCE", 55.0, 0.0, 100.0
+    )
+    processing_ocr_timeout_seconds: int = _load_int_env(
+        "PROCESSING_OCR_TIMEOUT_SECONDS", 60, 5, 600
+    )
+    processing_max_image_pixels: int = _load_int_env(
+        "PROCESSING_MAX_IMAGE_PIXELS", 40_000_000, 1_000_000, 200_000_000
+    )
+    processing_max_image_dimension: int = _load_int_env(
+        "PROCESSING_MAX_IMAGE_DIMENSION", 10_000, 500, 20_000
+    )
+    ocr_language: str = os.getenv("OCR_LANGUAGE", "eng").strip() or "eng"
+    tesseract_cmd: str | None = _load_tesseract_cmd()
 
 
 settings = Settings()

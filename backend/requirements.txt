@@ -14,3 +14,10 @@ email-validator>=2.2.0,<3.0.0
 
 # Phase 4B: multipart document uploads
 python-multipart>=0.0.20,<1.0.0
+
+# Phase 5A: local page-level text extraction and OCR
+# PyMuPDF is pinned below 1.25 because 1.28 was blocked by Windows
+# Application Control in the verified development environment.
+PyMuPDF>=1.24.14,<1.25
+Pillow>=11.0.0,<13.0.0
+pytesseract>=0.3.13,<1.0.0

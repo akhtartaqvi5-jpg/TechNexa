@@ -11,13 +11,19 @@ from fastapi.responses import JSONResponse
 from app.api.router import api_router
 from app.core.config import settings
 from app.database.base import init_db
+from app.services.document_processor import (
+    recover_interrupted_documents,
+    shutdown_processing,
+)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Create the SQLite database and tables before serving requests."""
+    """Create the database, recover queued work, and serve requests."""
     init_db()
+    recover_interrupted_documents()
     yield
+    shutdown_processing()
 
 
 app = FastAPI(

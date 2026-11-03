@@ -10,9 +10,12 @@ import type { BlobResponse } from './http'
 import type {
   AdminDocument,
   DocumentPage,
+  DocumentProcessingStatus,
   DocumentStatus,
+  ExtractedPageList,
   ModerationHistory,
   OwnerDocument,
+  ReprocessResponse,
   UploadDocumentInput,
 } from '../types/documents'
 
@@ -132,6 +135,41 @@ export function fetchOwnerDocument(
     token,
     signal,
   })
+}
+
+export function fetchDocumentProcessingStatus(
+  documentId: number,
+  token: string,
+  signal?: AbortSignal,
+): Promise<DocumentProcessingStatus> {
+  return apiRequest<DocumentProcessingStatus>(
+    `/api/documents/${documentId}/processing-status`,
+    { token, signal },
+  )
+}
+
+export function fetchExtractedPages(
+  documentId: number,
+  token: string,
+  signal?: AbortSignal,
+  page = 1,
+  pageSize = 20,
+): Promise<ExtractedPageList> {
+  const query = buildQuery({ page, page_size: pageSize })
+  return apiRequest<ExtractedPageList>(
+    `/api/documents/${documentId}/pages${query}`,
+    { token, signal },
+  )
+}
+
+export function reprocessDocument(
+  documentId: number,
+  token: string,
+): Promise<ReprocessResponse> {
+  return apiRequest<ReprocessResponse>(
+    `/api/documents/${documentId}/reprocess`,
+    { method: 'POST', token },
+  )
 }
 
 export function deletePrivateDocument(

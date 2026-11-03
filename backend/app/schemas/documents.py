@@ -15,6 +15,9 @@ from app.schemas.academic import BranchSummary, SemesterPublic
 DocumentType = Literal["pyq", "notes", "assignment", "other", "reference"]
 DocumentStatus = Literal["pending", "approved", "rejected", "removed"]
 DocumentVisibility = Literal["private", "shared", "public"]
+ProcessingStatus = Literal["pending", "processing", "completed", "failed"]
+PageProcessingStatus = Literal["completed", "needs_review", "failed"]
+ExtractionMethod = Literal["pdf_text", "ocr", "none"]
 
 
 class DocumentSubject(BaseModel):
@@ -68,6 +71,10 @@ class DocumentOwner(BaseModel):
     approved_at: datetime | None
     moderation_reason: str | None
     owner_id: int
+    processing_status: ProcessingStatus
+    processing_error: str | None
+    processed_at: datetime | None
+    page_count: int | None
     subject: DocumentSubject | None
     branch: BranchSummary | None
     semester: SemesterPublic | None
@@ -138,3 +145,39 @@ class ModerationLogEntry(BaseModel):
 class ModerationHistoryResponse(BaseModel):
     document_id: int
     items: list[ModerationLogEntry]
+
+
+class DocumentProcessingStatus(BaseModel):
+    """Safe processing metadata for an owner or administrator."""
+
+    document_id: int
+    processing_status: ProcessingStatus
+    processing_error: str | None
+    processed_at: datetime | None
+    page_count: int | None
+    pages_total: int
+    pages_completed: int
+    pages_needs_review: int
+    pages_failed: int
+    ocr_available: bool
+
+
+class ExtractedPage(BaseModel):
+    page_number: int
+    extracted_text: str
+    extraction_method: ExtractionMethod
+    confidence: float | None
+    processing_status: PageProcessingStatus
+    error_message: str | None
+
+
+class ExtractedPageListResponse(BaseModel):
+    document_id: int
+    items: list[ExtractedPage]
+    total: int
+    page: int
+    page_size: int
+
+
+class ReprocessResponse(DocumentProcessingStatus):
+    queued: bool

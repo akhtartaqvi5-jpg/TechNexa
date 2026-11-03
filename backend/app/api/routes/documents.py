@@ -29,13 +29,21 @@ from app.api.deps import get_current_user, get_optional_user
 from app.api.document_serializers import document_query, to_owner, to_public
 from app.core.config import settings
 from app.database.connection import get_db
-from app.models import Document, Subject, User
+from app.models import Document, DocumentPage, Subject, User
 from app.schemas.documents import (
     DocumentListResponse,
     DocumentOwner,
     DocumentOwnerListResponse,
+    DocumentProcessingStatus,
     DocumentPublic,
     DocumentType,
+    ExtractedPage,
+    ExtractedPageListResponse,
+    ReprocessResponse,
+)
+from app.services.document_processor import (
+    ocr_available,
+    schedule_document_processing,
 )
 from app.services.document_storage import (
     UploadValidationError,
@@ -192,6 +200,36 @@ def _can_download(document: Document, current_user: User) -> bool:
         document.visibility == "private"
         and document.status == PUBLIC_STATUS
         and document.owner_id == current_user.id
+    )
+
+
+def _can_inspect_processing(document: Document, current_user: User) -> bool:
+    """Extracted text is owner/admin-only, regardless of visibility or status."""
+    return current_user.role == "admin" or document.owner_id == current_user.id
+
+
+def _processing_status(document: Document, db: Session) -> DocumentProcessingStatus:
+    counts = dict(
+        db.execute(
+            select(
+                DocumentPage.processing_status,
+                func.count(DocumentPage.id),
+            )
+            .where(DocumentPage.document_id == document.id)
+            .group_by(DocumentPage.processing_status)
+        ).all()
+    )
+    return DocumentProcessingStatus(
+        document_id=document.id,
+        processing_status=document.processing_status,
+        processing_error=document.processing_error,
+        processed_at=document.processed_at,
+        page_count=document.page_count,
+        pages_total=sum(counts.values()),
+        pages_completed=counts.get("completed", 0),
+        pages_needs_review=counts.get("needs_review", 0),
+        pages_failed=counts.get("failed", 0),
+        ocr_available=ocr_available(),
     )
 
 
@@ -388,6 +426,7 @@ async def upload_document(
 
     document = db.scalar(document_query().where(Document.id == document.id))
     assert document is not None
+    schedule_document_processing(document.id)
     return to_owner(document)
 
 
@@ -453,6 +492,107 @@ def my_library(
         total=total,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get(
+    "/{document_id}/processing-status",
+    response_model=DocumentProcessingStatus,
+    summary="Get extraction status for an owner or administrator",
+)
+def get_processing_status(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DocumentProcessingStatus:
+    document = db.scalar(document_query().where(Document.id == document_id))
+    if document is None or not _can_inspect_processing(document, current_user):
+        raise _not_found()
+
+    return _processing_status(document, db)
+
+
+@router.get(
+    "/{document_id}/pages",
+    response_model=ExtractedPageListResponse,
+    summary="Read extracted page text for an owner or administrator",
+)
+def get_extracted_pages(
+    document_id: int,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ExtractedPageListResponse:
+    document = db.scalar(document_query().where(Document.id == document_id))
+    if document is None or not _can_inspect_processing(document, current_user):
+        raise _not_found()
+
+    conditions = [DocumentPage.document_id == document_id]
+    total = db.scalar(
+        select(func.count(DocumentPage.id)).where(*conditions)
+    ) or 0
+    pages = db.scalars(
+        select(DocumentPage)
+        .where(*conditions)
+        .order_by(DocumentPage.page_number)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+
+    return ExtractedPageListResponse(
+        document_id=document_id,
+        items=[
+            ExtractedPage(
+                page_number=item.page_number,
+                extracted_text=item.extracted_text,
+                extraction_method=item.extraction_method,
+                confidence=item.confidence,
+                processing_status=item.processing_status,
+                error_message=item.error_message,
+            )
+            for item in pages
+        ],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post(
+    "/{document_id}/reprocess",
+    response_model=ReprocessResponse,
+    summary="Re-run extraction for an owner or administrator",
+)
+def reprocess_document(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ReprocessResponse:
+    document = db.scalar(document_query().where(Document.id == document_id))
+    if document is None or not _can_inspect_processing(document, current_user):
+        raise _not_found()
+
+    if document.processing_status == "processing":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This document is already being processed.",
+        )
+
+    db.query(DocumentPage).filter(
+        DocumentPage.document_id == document_id
+    ).delete(synchronize_session=False)
+    document.processing_status = "pending"
+    document.processing_error = None
+    document.processed_at = None
+    document.page_count = None
+    db.commit()
+    db.refresh(document)
+
+    queued = schedule_document_processing(document.id)
+    return ReprocessResponse(
+        **_processing_status(document, db).model_dump(),
+        queued=queued,
     )
 
 

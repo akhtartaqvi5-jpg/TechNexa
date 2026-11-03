@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
+import DocumentProcessingBadge from '../components/DocumentProcessingBadge'
 import DocumentStatusBadge from '../components/DocumentStatusBadge'
 import { Icon } from '../components/Icons'
 import PageHeader from '../components/PageHeader'
@@ -19,6 +20,7 @@ function ContributionCard({ document }: { document: OwnerDocument }) {
     <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
       <div className="flex flex-wrap items-center gap-2">
         <DocumentStatusBadge status={document.status} />
+        <DocumentProcessingBadge status={document.processing_status} />
         <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300">
           {documentTypeLabels[document.document_type]}
         </span>

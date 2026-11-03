@@ -1,9 +1,9 @@
-"""Document, document chunk, and moderation log models."""
+"""Document, page extraction, document chunk, and moderation log models."""
 
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, utc_now
@@ -21,6 +21,7 @@ class Document(Base):
     - document_type: ``pyq``, ``notes``, ``assignment``, ``other``, ``reference``
     - visibility: ``private``, ``shared`` (``public`` is kept for legacy rows)
     - status: ``pending``, ``approved``, ``rejected``, ``removed``
+    - processing_status: ``pending``, ``processing``, ``completed``, ``failed``
 
     ``file_path`` is always a generated path relative to the private upload
     root. It never contains the original filename or caller-supplied path
@@ -64,6 +65,18 @@ class Document(Base):
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
+    processing_status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+        index=True,
+    )
+    processing_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    processed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    page_count: Mapped[int | None] = mapped_column(nullable=True)
 
     owner: Mapped["User"] = relationship(
         back_populates="documents",
@@ -76,6 +89,12 @@ class Document(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    pages: Mapped[list["DocumentPage"]] = relationship(
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="DocumentPage.page_number",
+    )
     moderation_logs: Mapped[list["DocumentModerationLog"]] = relationship(
         back_populates="document",
         cascade="all, delete-orphan",
@@ -85,6 +104,54 @@ class Document(Base):
 
     def __repr__(self) -> str:
         return f"Document(id={self.id!r}, title={self.title!r})"
+
+
+class DocumentPage(Base):
+    """One page of extracted text from a processed document.
+
+    Rows are replaced as a set when a document is reprocessed, so a document
+    never accumulates duplicate page numbers.
+    """
+
+    __tablename__ = "document_pages"
+    __table_args__ = (
+        UniqueConstraint(
+            "document_id",
+            "page_number",
+            name="uq_document_pages_document_page",
+        ),
+        Index(
+            "ix_document_pages_document_status",
+            "document_id",
+            "processing_status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    page_number: Mapped[int] = mapped_column(nullable=False)
+    extracted_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    extraction_method: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="none"
+    )
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    processing_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="completed"
+    )
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+    document: Mapped["Document"] = relationship(back_populates="pages")
+
+    def __repr__(self) -> str:
+        return (
+            f"DocumentPage(id={self.id!r}, document_id={self.document_id!r}, "
+            f"page_number={self.page_number!r})"
+        )
 
 
 class DocumentChunk(Base):

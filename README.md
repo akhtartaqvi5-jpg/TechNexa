@@ -7,14 +7,15 @@ bring previous year question papers (PYQs), study notes, smart document search,
 handwritten notes recognition, frequently-asked-question analysis, and grounded
 answer retrieval into one focused workspace.
 
-> **Project status: Phase 4B–4C — Secure uploads, moderation, and document delivery.**
+> **Project status: Phase 5A — Local text extraction, OCR, and page-level indexing.**
 > The project has a React frontend, a FastAPI backend, an initialized SQLite
 > schema, student registration, JWT sign-in, role-based authorization, a
 > browsable academic catalogue, safe public document metadata, admin-only
 > catalogue management, secure PDF/image uploads, administrator moderation,
-> public inline viewing, protected downloads, and owner-only private libraries.
-> OCR, semantic search, AI features, and deployment are intentionally **not**
-> implemented yet.
+> public inline viewing, protected downloads, owner-only private libraries,
+> and a local page-by-page text extraction and OCR pipeline.
+> Semantic search, handwriting recognition, AI features, and deployment are
+> intentionally **not** implemented yet.
 
 ---
 
@@ -33,11 +34,13 @@ Available now:
 - Admin moderation with approval, rejection, removal, and preserved history.
 - Public inline viewing of approved shared documents.
 - Protected downloads for signed-in students.
+- Local page-level text extraction with PyMuPDF and Tesseract OCR for scanned
+  PDFs and images, including confidence and review flags.
 
 Planned for later phases:
 
 - Smart search across every uploaded document.
-- Handwritten and scanned notes recognition (English only).
+- A locally runnable handwriting-recognition model for handwritten English.
 - Frequently asked question analysis for exam-focused revision.
 - Answer retrieval grounded in notes and trusted educational sources.
 
@@ -54,6 +57,8 @@ Planned for later phases:
 | Auth       | Argon2id (`argon2-cffi`), PyJWT         | ✅ Phase 3 |
 | Validation | Pydantic, `email-validator`             | ✅ Phase 3 |
 | Uploads    | `python-multipart`, SHA-256, MIME/integrity checks | ✅ Phase 4B |
+| Extraction | PyMuPDF (`fitz`)                         | ✅ Phase 5A |
+| OCR        | Tesseract 5 + `pytesseract`, Pillow      | ✅ Phase 5A |
 | Testing    | pytest, httpx2                          | ✅ Phase 2 |
 | Versioning | Git / GitHub-ready                      | ✅ Phase 1 |
 
@@ -83,18 +88,20 @@ TechNexa/
 │   │   ├── database/
 │   │   │   ├── base.py            # Declarative base + init_db()
 │   │   │   ├── connection.py      # Engine, session factory, get_db()
-│   │   │   └── migrations.py      # Additive Phase 4A–4C SQLite upgrades
+│   │   │   └── migrations.py      # Additive Phase 4A–5A SQLite upgrades
 │   │   ├── models/
 │   │   │   ├── user.py            # User
 │   │   │   ├── academic.py        # Branch, Semester, Subject
-│   │   │   └── document.py        # Document, DocumentChunk, DocumentModerationLog
+│   │   │   └── document.py        # Document, DocumentPage, DocumentChunk, moderation log
 │   │   ├── schemas/
 │   │   │   ├── auth.py            # Auth request/response schemas
 │   │   │   ├── academic.py        # Catalogue request/response schemas
-│   │   │   └── documents.py       # Public, owner, admin, moderation schemas
+│   │   │   └── documents.py       # Public, owner, admin, moderation, processing schemas
 │   │   ├── services/
-│   │   │   └── document_storage.py # Validation, hashing, private file storage
-│   │   └── main.py                # FastAPI app, CORS, validation handler
+│   │   │   ├── document_storage.py   # Validation, hashing, private file storage
+│   │   │   ├── document_processor.py # PyMuPDF/OCR pipeline, background jobs, recovery
+│   │   │   └── handwriting.py        # Extensible handwriting interface (unavailable)
+│   │   └── main.py                # FastAPI app, CORS, startup recovery
 │   ├── scripts/
 │   │   ├── create_admin.py        # Interactive admin provisioning
 │   │   └── seed_semesters.py      # Optional idempotent semesters 1–8
@@ -103,7 +110,8 @@ TechNexa/
 │   │   ├── test_health.py         # Health regression tests
 │   │   ├── test_auth.py           # Auth, token, and role tests
 │   │   ├── test_catalogue.py      # Catalogue, authorization, visibility
-│   │   └── test_documents.py      # Uploads, moderation, permissions
+│   │   ├── test_documents.py      # Uploads, moderation, permissions
+│   │   └── test_processing.py     # Extraction, OCR, lifecycle, permissions
 │   ├── data/                      # Created automatically; holds technexa.db
 │   ├── uploads/                   # Private shared/ and private/ file storage
 │   ├── .env.example
@@ -116,7 +124,7 @@ TechNexa/
 │   │   └── robots.txt
 │   ├── src/
 │   │   ├── assets/                # Future images and static assets
-│   │   ├── components/            # Navbar, DocumentPreview, DownloadButton…
+│   │   ├── components/            # Navbar, DocumentPreview, processing panel…
 │   │   ├── context/               # AuthProvider and auth context
 │   │   ├── hooks/                 # useAuth, useBackendHealth, useApiQuery
 │   │   ├── layouts/               # MainLayout, AuthLayout
@@ -141,6 +149,8 @@ TechNexa/
 - [Node.js](https://nodejs.org/) **20.19+** (verified with Node 24)
 - npm 10+ (verified with npm 11)
 - [Python](https://www.python.org/) **3.11+** (verified with Python 3.14.7)
+- [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) **5.x** for
+  scanned PDFs and images (optional for typed PDFs, required for OCR)
 - Git (optional, for version control)
 
 ## Backend setup
@@ -155,6 +165,33 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
+
+Install Tesseract for OCR. The verified Windows package is maintained by
+UB Mannheim:
+
+```powershell
+winget install --id UB-Mannheim.TesseractOCR -e --accept-source-agreements --accept-package-agreements
+```
+
+The installer may not add Tesseract to `PATH`. TechNexa checks the common
+Windows install folders automatically, including:
+
+```text
+C:\Program Files\Tesseract-OCR\tesseract.exe
+C:\Program Files (x86)\Tesseract-OCR\tesseract.exe
+%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe
+```
+
+Verify the executable directly:
+
+```powershell
+& "C:\Program Files\Tesseract-OCR\tesseract.exe" --version
+```
+
+If Tesseract is installed elsewhere, set `TESSERACT_CMD` in `backend/.env` to
+the full path of `tesseract.exe`. Typed PDF text extraction works without
+Tesseract; scanned pages and image uploads will be marked as failed or needing
+review when OCR is unavailable.
 
 Generate a random JWT secret and paste it into `backend/.env` as
 `JWT_SECRET_KEY`:
@@ -205,6 +242,17 @@ The same applies to npm: use `npm.cmd` if `npm.ps1` is blocked.
 | `DATABASE_URL`               | No              | SQLite    | Overrides the SQLite database location.      |
 | `MAX_UPLOAD_SIZE_MB`         | No              | 10        | Maximum upload size, 1–100 MB.               |
 | `UPLOADS_DIR`                | No              | `backend/uploads` | Private upload root, outside public static files. |
+| `PROCESSING_ENABLED`         | No              | `true`    | Enable background text extraction.            |
+| `PROCESSING_WORKERS`         | No              | 1         | Concurrent processing workers, 1–4.           |
+| `PROCESSING_MAX_PAGES`       | No              | 100       | Maximum PDF pages processed, 1–500.           |
+| `PROCESSING_MIN_TEXT_CHARS`  | No              | 20        | Minimum typed text before OCR fallback.       |
+| `PROCESSING_OCR_DPI`         | No              | 200       | PDF render resolution for OCR, 100–400 DPI.   |
+| `PROCESSING_OCR_MIN_CONFIDENCE` | No           | 55        | Review threshold for OCR confidence, 0–100.   |
+| `PROCESSING_OCR_TIMEOUT_SECONDS` | No          | 60        | Per-page OCR timeout, 5–600 seconds.          |
+| `PROCESSING_MAX_IMAGE_PIXELS` | No             | 40000000  | Image/render pixel safety limit.              |
+| `PROCESSING_MAX_IMAGE_DIMENSION` | No          | 10000     | Maximum image width or height in pixels.      |
+| `OCR_LANGUAGE`               | No              | `eng`     | Tesseract language data to load.              |
+| `TESSERACT_CMD`              | No              | auto-detect | Full path to `tesseract.exe`.               |
 
 In development, leaving `JWT_SECRET_KEY` empty uses an ephemeral random secret
 and logs a warning; existing sessions end when the server restarts. With
@@ -234,6 +282,9 @@ characters, or a known placeholder value.
 | GET    | `/api/documents/my-uploads` | Student JWT | List the caller's shared contributions. |
 | GET    | `/api/documents/my-library` | Student JWT | List the caller's private library.      |
 | GET    | `/api/documents/{id}/details` | Student JWT | Owner/admin metadata for one document. |
+| GET    | `/api/documents/{id}/processing-status` | Owner/admin JWT | Extraction status and page counts. |
+| GET    | `/api/documents/{id}/pages` | Owner/admin JWT | Paginated extracted page text. |
+| POST   | `/api/documents/{id}/reprocess` | Owner/admin JWT | Queue extraction again and replace pages. |
 | DELETE | `/api/documents/{id}`  | Student JWT | Soft-delete an owned private document.       |
 | GET    | `/api/admin/status`    | Admin JWT   | Minimal admin-only authorization probe.      |
 
@@ -320,6 +371,94 @@ the shape `{"items": [...], "total": 0, "page": 1, "page_size": 20}`.
 - **Response safety:** public responses omit `file_path`, `sha256_hash`,
   `file_size`, `owner_id`, and moderation reasons. Owner/admin responses include
   only the fields needed for management.
+
+### Document processing and OCR
+
+The Phase 5A pipeline is implemented in
+`backend/app/services/document_processor.py`:
+
+1. Uploads are validated and stored by the existing Phase 4B flow, then a
+   `document_pages` record set is queued for extraction. The HTTP upload request
+   never waits for OCR.
+2. A small in-process `ThreadPoolExecutor` (default one worker) processes one
+   document at a time. No Redis, Celery, or external queue is required.
+3. The stored file is resolved only through `resolve_stored_file()`; callers
+   never supply filesystem paths.
+4. PDFs are opened with PyMuPDF. Every page is processed independently and
+   keeps its original 1-based page number.
+5. Selectable PDF text is normalized (line endings, repeated spaces, control
+   characters) while paragraph and question line breaks are preserved.
+6. Pages with too little meaningful typed text are rendered at
+   `PROCESSING_OCR_DPI` and passed to local Tesseract OCR. JPG/JPEG and PNG
+   uploads are OCR'd directly with EXIF orientation applied.
+7. Page rows store the text, extraction method (`pdf_text`, `ocr`, or `none`),
+   average OCR confidence, page status, and a safe review/error message.
+8. Document metadata stores `processing_status`, `processing_error`,
+   `processed_at`, and `page_count`.
+
+Processing statuses:
+
+| Status       | Meaning                                                        |
+| ------------ | -------------------------------------------------------------- |
+| `pending`    | Queued for extraction, not started yet.                         |
+| `processing` | A worker is reading pages and/or running OCR.                   |
+| `completed`  | Extraction finished; individual pages may still need review.    |
+| `failed`     | No usable text could be extracted, or the file could not be read. |
+
+Page statuses are `completed`, `needs_review`, and `failed`. A page is marked
+`needs_review` when OCR returns no text or its average confidence is below
+`PROCESSING_OCR_MIN_CONFIDENCE`. It is marked `failed` when the page cannot be
+read, rendered, or OCR'd. The processor never invents replacement text.
+
+Operational behaviour:
+
+- **Limits:** `PROCESSING_MAX_PAGES`, `PROCESSING_OCR_DPI`,
+  `PROCESSING_OCR_TIMEOUT_SECONDS`, `PROCESSING_MAX_IMAGE_PIXELS`, and
+  `PROCESSING_MAX_IMAGE_DIMENSION` bound work and memory. PDFs longer than the
+  page limit are processed up to the limit and the document records a safe note.
+- **Failures:** exceptions are logged without extracted text or storage paths.
+  The document becomes `failed` with a user-safe message instead of crashing the
+  API.
+- **Restart recovery:** on startup, rows left in `processing` are reset to
+  `pending` and pending documents are queued again.
+- **Duplicate prevention:** an in-flight set prevents the same document from
+  being queued twice. Reprocessing is rejected with `409` while a document is
+  actively processing.
+- **Reprocessing:** `POST /api/documents/{id}/reprocess` deletes the old page
+  rows, resets metadata to `pending`, and queues the document again. The unique
+  `(document_id, page_number)` constraint guarantees no duplicate pages.
+- **Original files:** the uploaded file is never modified or re-written.
+
+Privacy rules for extracted text:
+
+- Extracted text is **never** included in public document metadata or listings.
+- Guests receive `401` from all processing endpoints, even for approved shared
+  documents.
+- Only the document owner or an administrator may read status or page text.
+- Another student receives `404`, whether the document is private, pending,
+  approved, rejected, or removed.
+- Pending, rejected, and removed shared documents remain inaccessible publicly.
+- Approved shared documents keep their existing public viewing and download
+  rules; extracted text remains owner/admin-only.
+- Private documents are never added to a public search index in this phase.
+
+Handwriting recognition is **not enabled**. Tesseract recognizes printed text,
+not handwriting, and the pipeline does not treat the two as equivalent. A
+future local model (for example TrOCR) would require PyTorch and a large
+pretrained checkpoint; that was not added to this installation.
+`backend/app/services/handwriting.py` defines an explicit
+`HandwritingRecognizer` interface and an `UnavailableHandwritingRecognizer`
+that raises a clear error instead of fabricating text.
+
+Known processing limitations:
+
+- English printed text only; other languages need additional Tesseract data.
+- Handwriting, equations, complex tables, diagrams, and low-resolution scans
+  may be empty, inaccurate, or marked `needs_review`.
+- OCR quality depends on scan resolution, contrast, skew, and font.
+- The in-process worker queue is intentionally small and resets on restart;
+  it is suitable for a college project, not a multi-server deployment.
+- PDF page rendering is capped by the configured pixel and page limits.
 
 ### Register
 
@@ -422,7 +561,7 @@ endpoint, not the Phase 4 admin dashboard.
 {
   "status": "ok",
   "service": "TechNexa API",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "message": "TechNexa backend is running."
 }
 ```
@@ -531,11 +670,12 @@ Tables created:
 | `branches`        | Engineering branches with unique names/codes and `created_at`. |
 | `semesters`       | Semester numbers with a positive-number check.            |
 | `subjects`        | Subjects linked to a branch and semester.                 |
-| `documents`       | Document metadata, storage path, hash, moderation state, and exam year. |
-| `document_chunks` | Extracted page text linked to a document.                 |
+| `documents`       | Document metadata, storage path, hash, moderation state, exam year, and processing status. |
+| `document_pages`  | One extracted-text row per page, with method, confidence, and review status. |
+| `document_chunks` | Reserved for future semantic-search chunks; not populated in Phase 5A. |
 | `document_moderation_logs` | Immutable approve/reject/remove history per document. |
 
-### Phase 4A–4C schema upgrades
+### Phase 4A–5A schema upgrades
 
 `app/database/migrations.py` runs after `create_all()` on every startup. It
 adds columns only when they are missing:
@@ -555,12 +695,22 @@ Phase 4B–4C:
 - A new `document_moderation_logs` table with document, admin, previous status,
   new status, reason, and timestamp columns.
 
+Phase 5A:
+
+- `documents.processing_status` — `VARCHAR(20) NOT NULL DEFAULT 'pending'`, with
+  an index.
+- `documents.processing_error`, `documents.processed_at`, and
+  `documents.page_count`.
+- A new `document_pages` table with a cascading foreign key to `documents`, a
+  unique `(document_id, page_number)` constraint, a document index, and a
+  combined document/status index.
+
 The upgrades use additive `ALTER TABLE ... ADD COLUMN` and
 `CREATE INDEX IF NOT EXISTS` statements. They never drop or recreate a table and
 never delete or rewrite existing rows. `create_all()` creates only missing
-tables, so existing Phase 4A data is preserved. The development database was
-upgraded in place: all six original tables and their zero rows were retained,
-and the new moderation table was added.
+tables, so existing Phase 4A–4C data is preserved. The development database was
+upgraded in place: all seven original tables and their zero rows were retained,
+and `document_pages` plus the four processing columns were added.
 
 ## Frontend setup
 
@@ -631,8 +781,8 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Phase 4B–4C brings the total to **69 tests**: 13 auth tests, 5 health regression
-tests, 18 catalogue/repository tests, and 33 document tests.
+Phase 5A brings the total to **93 tests**: 13 auth tests, 5 health regression
+tests, 18 catalogue/repository tests, 33 document tests, and 24 processing tests.
 
 The auth, health, and catalogue suites remain unchanged and act as regression
 coverage for earlier phases. They cover registration, login, tokens, and roles;
@@ -659,6 +809,22 @@ The 33 document tests cover:
   the file while retaining the database row.
 - Response safety: public payloads never expose `file_path`, `sha256_hash`,
   `file_size`, `owner_id`, or moderation reasons.
+
+The 24 Phase 5A processing tests cover:
+
+- Typed PDF extraction, multi-page page numbering, paragraph/question text, and
+  empty-page handling.
+- Corrupted PDFs failing safely without leaking storage paths.
+- Scanned PDF OCR and PNG, JPG, and JPEG image OCR with recorded confidence.
+- Low-confidence and empty OCR results marked `needs_review` without fabricated
+  text, plus unsupported image types rejected by the processor.
+- Pending → processing → completed/failed lifecycle, authorized reprocessing,
+  restart recovery, and duplicate scheduling prevention.
+- Permissions: guests receive `401`; other students receive `404`; owners and
+  administrators can inspect pages; pending, rejected, and private text never
+  becomes public; approved shared documents keep public metadata viewing.
+- The handwriting interface raising an explicit unavailable error instead of
+  returning invented text.
 
 Frontend checks:
 
@@ -690,6 +856,25 @@ covered:
   Contributions, and admin removal with a reason taking an approved document out
   of the public repository.
 - Private library deletion confirmation removing the document from the library.
+
+Phase 5A manual browser verification used a separate temporary database and
+backend on port `8001`, so the real development database was never touched. It
+covered:
+
+- Uploading a typed two-page PDF: the owner panel showed `Text ready`, two page
+  cards numbered 1 and 2, `Readable` status, and the extracted question text
+  with paragraph breaks preserved.
+- Uploading a scanned PDF: the panel showed `Text ready`, an `OCR` label,
+  `96% confidence`, and the recognized question text.
+- Clicking `Reprocess text`: the `POST /api/documents/{id}/reprocess` request
+  returned `200`, the document returned to `Text queued`/processing, completed
+  again, and the page count stayed at one (no duplicate page rows).
+- Admin moderation listing both pending uploads with their processing badges,
+  extracted page text, and a reprocess action.
+- API authorization checks against the same temporary data: guests received
+  `401` for pages, status, and reprocess; the owner received `200`; a second
+  student received `404` for another student's pages, status, and reprocess;
+  the administrator received `200`.
 
 The Phase 4A manual checks were repeated for the public catalogue and repository
 journey, including filters, empty states, error states, authentication, logout,
@@ -745,12 +930,43 @@ Implemented:
   `document_moderation_logs` table; existing tables and rows are preserved.
 - 33 new document tests plus the existing 36 auth, health, and catalogue tests.
 
-Not implemented (reserved for later phases):
+Not implemented in Phase 4B–4C (delivered in later phases):
 
-- OCR or handwriting recognition.
+- Handwriting recognition.
 - AI or semantic search, question-frequency analysis, exam trend charts.
 - Answer Bank or external information retrieval.
 - Antivirus/malware scanning (only basic signature and integrity checks exist).
+- Rate limiting, refresh tokens, password reset, email verification, or OAuth.
+- Deployment configuration.
+
+## Phase 5A scope
+
+Implemented:
+
+- A dedicated local processing service that resolves stored files safely and
+  never accepts frontend filesystem paths.
+- Page-by-page PyMuPDF extraction for typed PDFs with original page numbers and
+  normalized text.
+- Automatic OCR fallback for low/empty-text PDF pages, plus direct OCR for
+  JPG/JPEG and PNG uploads using local Tesseract.
+- Configurable page, DPI, timeout, image pixel, dimension, and worker limits.
+- Page-level `document_pages` rows with extraction method, OCR confidence,
+  review/failed status, and safe error messages.
+- Document-level processing metadata and `pending`/`processing`/`completed`/
+  `failed` lifecycle with restart recovery and duplicate-job prevention.
+- Owner/admin-authorized status, page-reading, and reprocessing endpoints.
+- Owner/admin processing panel with status, page counts, OCR labels,
+  low-confidence warnings, page-by-page text, and a reprocess action.
+- Additive SQLite upgrades that preserve existing tables and rows.
+- 24 processing tests plus the existing 69 regression tests.
+
+Not implemented (reserved for later phases):
+
+- Semantic search or a search index over extracted text.
+- Handwriting recognition (interface provided, model not installed).
+- Question-frequency analysis, exam trend charts, or Answer Bank.
+- External or paid OCR/AI services.
+- Antivirus/malware scanning.
 - Rate limiting, refresh tokens, password reset, email verification, or OAuth.
 - Deployment configuration.
 
@@ -769,8 +985,11 @@ Not implemented (reserved for later phases):
    libraries.
 6. **Phase 4C — Document experience** ✅ Upload, My Contributions, Private
    Library, document detail/preview, and the admin moderation dashboard.
-7. **Phase 5 — Search and insights** Smart search, OCR, frequently asked
-   analysis, and grounded answer retrieval.
+7. **Phase 5A — Text extraction, OCR, and page-level indexing** ✅ Local
+   PyMuPDF extraction, Tesseract OCR fallback, page-level storage, processing
+   lifecycle, owner/admin inspection, and reprocessing.
+8. **Phase 5B — Search and insights** Smart search over extracted text,
+   frequently asked analysis, and grounded answer retrieval.
 
 ## License
 
