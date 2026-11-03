@@ -52,3 +52,28 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
             detail="Admin access required.",
         )
     return current_user
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Resolve a user when a valid token is supplied, otherwise return ``None``.
+
+    Used by file-view endpoints that are public for approved shared documents
+    but must still recognise the owner of a private document. An invalid token
+    is treated as anonymous rather than as an authentication failure.
+    """
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+    except InvalidTokenError:
+        return None
+
+    subject = payload.get("sub")
+    if not isinstance(subject, str) or not subject.isdigit():
+        return None
+
+    return db.get(User, int(subject))

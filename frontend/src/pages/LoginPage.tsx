@@ -7,12 +7,15 @@ import FormField from '../components/FormField'
 import PasswordField from '../components/PasswordField'
 import { useAuth } from '../hooks/useAuth'
 import { ApiError } from '../services/http'
+import type { RedirectTarget } from '../utils/redirect'
+import { safeRedirectPath } from '../utils/redirect'
 import { validateEmail, validateLoginPassword } from '../utils/validation'
 
 type LoginLocationState = {
-  from?: { pathname?: string }
+  from?: RedirectTarget
   registered?: boolean
   email?: string
+  reason?: string
 }
 
 type FieldErrors = {
@@ -21,11 +24,7 @@ type FieldErrors = {
 }
 
 function safeRedirect(state: LoginLocationState | null): string {
-  const target = state?.from?.pathname
-  if (target && target.startsWith('/') && !target.startsWith('//')) {
-    return target
-  }
-  return '/'
+  return safeRedirectPath(state?.from)
 }
 
 export default function LoginPage() {
@@ -109,6 +108,15 @@ export default function LoginPage() {
         </div>
       }
     >
+      {state?.reason && (
+        <div
+          className="mb-5 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-3 text-sm text-cyan-100"
+          role="status"
+        >
+          {state.reason}
+        </div>
+      )}
+
       {state?.registered && (
         <div
           className="mb-5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-3 text-sm text-emerald-200"

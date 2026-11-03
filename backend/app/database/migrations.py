@@ -1,9 +1,10 @@
 """Idempotent, additive SQLite schema upgrades.
 
 ``Base.metadata.create_all`` creates missing tables but does not add columns to
-tables that already exist. Phase 4A adds two optional columns, so this module
-applies safe ``ALTER TABLE ... ADD COLUMN`` statements on startup. Existing
-rows, tables, and indexes are never dropped or recreated.
+tables that already exist. Phase 4A added two optional columns and Phase 4B–4C
+adds document file/moderation metadata, so this module applies safe
+``ALTER TABLE ... ADD COLUMN`` statements on startup. Existing rows, tables, and
+indexes are never dropped or recreated.
 """
 
 from sqlalchemy import inspect, text
@@ -17,6 +18,17 @@ _COLUMNS: dict[str, dict[str, str]] = {
     },
     "documents": {
         "exam_year": "INTEGER",
+        "original_filename": "VARCHAR(255)",
+        "mime_type": "VARCHAR(100)",
+        "file_size": "INTEGER",
+        "sha256_hash": "VARCHAR(64)",
+        "description": "TEXT",
+        "unit": "VARCHAR(50)",
+        "approved_by_id": (
+            "INTEGER REFERENCES users(id) ON DELETE SET NULL"
+        ),
+        "approved_at": "DATETIME",
+        "moderation_reason": "TEXT",
     },
 }
 
@@ -25,11 +37,19 @@ _INDEXES: dict[str, str] = {
         "CREATE INDEX IF NOT EXISTS ix_documents_exam_year "
         "ON documents (exam_year)"
     ),
+    "ix_documents_sha256_hash": (
+        "CREATE INDEX IF NOT EXISTS ix_documents_sha256_hash "
+        "ON documents (sha256_hash)"
+    ),
+    "ix_documents_approved_by_id": (
+        "CREATE INDEX IF NOT EXISTS ix_documents_approved_by_id "
+        "ON documents (approved_by_id)"
+    ),
 }
 
 
 def apply_schema_updates() -> None:
-    """Add Phase 4A columns to an existing SQLite database when missing."""
+    """Add Phase 4A–4C columns to an existing SQLite database when missing."""
     if not settings.database_url.startswith("sqlite"):
         return
 

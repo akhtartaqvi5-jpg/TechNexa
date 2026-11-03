@@ -7,13 +7,14 @@ bring previous year question papers (PYQs), study notes, smart document search,
 handwritten notes recognition, frequently-asked-question analysis, and grounded
 answer retrieval into one focused workspace.
 
-> **Project status: Phase 4A — Academic catalogue and repository foundation.**
+> **Project status: Phase 4B–4C — Secure uploads, moderation, and document delivery.**
 > The project has a React frontend, a FastAPI backend, an initialized SQLite
 > schema, student registration, JWT sign-in, role-based authorization, a
-> browsable academic catalogue, safe public document metadata, and admin-only
-> catalogue management. Document uploads, downloads, the PDF viewer, OCR,
-> search, AI features, the admin dashboard, and deployment are intentionally
-> **not** implemented yet.
+> browsable academic catalogue, safe public document metadata, admin-only
+> catalogue management, secure PDF/image uploads, administrator moderation,
+> public inline viewing, protected downloads, and owner-only private libraries.
+> OCR, semantic search, AI features, and deployment are intentionally **not**
+> implemented yet.
 
 ---
 
@@ -23,16 +24,22 @@ Engineering students usually gather study material across chats, drives, and
 photocopied notes. TechNexa aims to replace that scattered workflow with an
 organized library and search that understands documents.
 
-Planned capabilities:
+Available now:
 
 - Previous Year Question Papers, organized by branch, semester, and subject.
 - A study notes repository for notes, reference material, and revision sheets.
+- Secure PDF/JPG/PNG uploads with validation, hashing, and duplicate checks.
+- Student accounts with personal private libraries.
+- Admin moderation with approval, rejection, removal, and preserved history.
+- Public inline viewing of approved shared documents.
+- Protected downloads for signed-in students.
+
+Planned for later phases:
+
 - Smart search across every uploaded document.
 - Handwritten and scanned notes recognition (English only).
 - Frequently asked question analysis for exam-focused revision.
 - Answer retrieval grounded in notes and trusted educational sources.
-- Student accounts with personal libraries.
-- Admin moderation and document approval.
 
 ## Tech stack
 
@@ -46,6 +53,7 @@ Planned capabilities:
 | Database   | SQLAlchemy 2.x, SQLite                  | ✅ Phase 2 |
 | Auth       | Argon2id (`argon2-cffi`), PyJWT         | ✅ Phase 3 |
 | Validation | Pydantic, `email-validator`             | ✅ Phase 3 |
+| Uploads    | `python-multipart`, SHA-256, MIME/integrity checks | ✅ Phase 4B |
 | Testing    | pytest, httpx2                          | ✅ Phase 2 |
 | Versioning | Git / GitHub-ready                      | ✅ Phase 1 |
 
@@ -56,42 +64,48 @@ TechNexa/
 ├── backend/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── deps.py            # get_current_user, require_admin
+│   │   │   ├── deps.py            # get_current_user, get_optional_user, require_admin
+│   │   │   ├── document_serializers.py  # public/owner/admin document serializers
 │   │   │   ├── routes/
 │   │   │   │   ├── health.py      # /health and /health/database
 │   │   │   │   ├── auth.py        # register, login, me, logout
 │   │   │   │   ├── branches.py    # public branch listing/detail
 │   │   │   │   ├── semesters.py   # public semester listing
 │   │   │   │   ├── subjects.py    # public subject listing/detail
-│   │   │   │   ├── documents.py   # approved shared document metadata
+│   │   │   │   ├── documents.py   # upload, view, download, libraries
 │   │   │   │   ├── admin.py       # minimal admin-only status endpoint
-│   │   │   │   └── admin_catalogue.py  # admin catalogue CRUD
+│   │   │   │   ├── admin_catalogue.py  # admin catalogue CRUD
+│   │   │   │   └── admin_documents.py  # moderation, preview, history
 │   │   │   └── router.py          # Aggregates API routers
 │   │   ├── core/
-│   │   │   ├── config.py          # Settings, CORS, JWT secret, expiry
+│   │   │   ├── config.py          # Settings, CORS, JWT, upload limits
 │   │   │   └── security.py        # Argon2 hashing and JWT helpers
 │   │   ├── database/
 │   │   │   ├── base.py            # Declarative base + init_db()
 │   │   │   ├── connection.py      # Engine, session factory, get_db()
-│   │   │   └── migrations.py      # Additive Phase 4A SQLite upgrades
+│   │   │   └── migrations.py      # Additive Phase 4A–4C SQLite upgrades
 │   │   ├── models/
 │   │   │   ├── user.py            # User
 │   │   │   ├── academic.py        # Branch, Semester, Subject
-│   │   │   └── document.py        # Document, DocumentChunk
+│   │   │   └── document.py        # Document, DocumentChunk, DocumentModerationLog
 │   │   ├── schemas/
 │   │   │   ├── auth.py            # Auth request/response schemas
 │   │   │   ├── academic.py        # Catalogue request/response schemas
-│   │   │   └── documents.py       # Safe public document metadata schemas
+│   │   │   └── documents.py       # Public, owner, admin, moderation schemas
+│   │   ├── services/
+│   │   │   └── document_storage.py # Validation, hashing, private file storage
 │   │   └── main.py                # FastAPI app, CORS, validation handler
 │   ├── scripts/
 │   │   ├── create_admin.py        # Interactive admin provisioning
 │   │   └── seed_semesters.py      # Optional idempotent semesters 1–8
 │   ├── tests/
-│   │   ├── conftest.py            # Isolated temporary test database
+│   │   ├── conftest.py            # Isolated temporary database and uploads
 │   │   ├── test_health.py         # Health regression tests
 │   │   ├── test_auth.py           # Auth, token, and role tests
-│   │   └── test_catalogue.py      # Catalogue, authorization, visibility
+│   │   ├── test_catalogue.py      # Catalogue, authorization, visibility
+│   │   └── test_documents.py      # Uploads, moderation, permissions
 │   ├── data/                      # Created automatically; holds technexa.db
+│   ├── uploads/                   # Private shared/ and private/ file storage
 │   ├── .env.example
 │   ├── pytest.ini
 │   ├── requirements.txt
@@ -102,14 +116,14 @@ TechNexa/
 │   │   └── robots.txt
 │   ├── src/
 │   │   ├── assets/                # Future images and static assets
-│   │   ├── components/            # Navbar, Footer, PageHeader, AsyncState…
+│   │   ├── components/            # Navbar, DocumentPreview, DownloadButton…
 │   │   ├── context/               # AuthProvider and auth context
 │   │   ├── hooks/                 # useAuth, useBackendHealth, useApiQuery
 │   │   ├── layouts/               # MainLayout, AuthLayout
-│   │   ├── pages/                 # Home, auth, branches, subjects, repository
-│   │   ├── services/              # http, authApi, api, catalogueApi
+│   │   ├── pages/                 # Home, auth, catalogue, upload, moderation…
+│   │   ├── services/              # http, authApi, catalogueApi, documentsApi
 │   │   ├── types/                 # Shared TypeScript types
-│   │   ├── utils/                 # Form validation, API error helpers
+│   │   ├── utils/                 # Validation, redirect, formatting helpers
 │   │   ├── App.css
 │   │   ├── App.tsx                # Routes
 │   │   ├── index.css
@@ -189,6 +203,8 @@ The same applies to npm: use `npm.cmd` if `npm.ps1` is blocked.
 | `JWT_SECRET_KEY`             | Production yes  | —         | Random signing secret, at least 32 chars.    |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`| No              | 60        | Access-token lifetime, 5–1440 minutes.       |
 | `DATABASE_URL`               | No              | SQLite    | Overrides the SQLite database location.      |
+| `MAX_UPLOAD_SIZE_MB`         | No              | 10        | Maximum upload size, 1–100 MB.               |
+| `UPLOADS_DIR`                | No              | `backend/uploads` | Private upload root, outside public static files. |
 
 In development, leaving `JWT_SECRET_KEY` empty uses an ephemeral random secret
 and logs a warning; existing sessions end when the server restarts. With
@@ -212,6 +228,13 @@ characters, or a known placeholder value.
 | GET    | `/api/subjects/{id}`   | Public      | Get one subject with branch and semester.    |
 | GET    | `/api/documents`       | Public      | List approved shared document metadata.      |
 | GET    | `/api/documents/{id}`  | Public      | Get one approved shared document.            |
+| GET    | `/api/documents/{id}/view` | Public/owner/admin | Inline view when authorized.        |
+| GET    | `/api/documents/{id}/download` | Student JWT | Protected download of approved/owned files. |
+| POST   | `/api/documents/upload`| Student JWT | Upload a shared or private document.         |
+| GET    | `/api/documents/my-uploads` | Student JWT | List the caller's shared contributions. |
+| GET    | `/api/documents/my-library` | Student JWT | List the caller's private library.      |
+| GET    | `/api/documents/{id}/details` | Student JWT | Owner/admin metadata for one document. |
+| DELETE | `/api/documents/{id}`  | Student JWT | Soft-delete an owned private document.       |
 | GET    | `/api/admin/status`    | Admin JWT   | Minimal admin-only authorization probe.      |
 
 Admin catalogue management (all require an admin Bearer JWT):
@@ -227,6 +250,19 @@ Admin catalogue management (all require an admin Bearer JWT):
 | POST   | `/api/admin/subjects`             | Create a subject.                    |
 | PATCH  | `/api/admin/subjects/{id}`        | Update a subject.                    |
 | DELETE | `/api/admin/subjects/{id}`        | Delete a subject with no documents.  |
+
+Admin document moderation (all require an admin Bearer JWT):
+
+| Method | Path                                             | Purpose                                   |
+| ------ | ------------------------------------------------ | ----------------------------------------- |
+| GET    | `/api/admin/documents`                           | List documents with status/visibility filters. |
+| GET    | `/api/admin/documents/pending`                   | List shared uploads awaiting review.      |
+| GET    | `/api/admin/documents/{id}`                      | Get admin metadata for one document.      |
+| GET    | `/api/admin/documents/{id}/preview`              | Safely preview any submitted file inline. |
+| POST   | `/api/admin/documents/{id}/approve`              | Approve a pending shared document.        |
+| POST   | `/api/admin/documents/{id}/reject`               | Reject with a mandatory reason.           |
+| POST   | `/api/admin/documents/{id}/remove`               | Remove an approved document with a reason.|
+| GET    | `/api/admin/documents/{id}/moderation-history`   | Read the preserved moderation history.    |
 
 `/api/subjects` accepts `branch_id`, `semester_id`, `q`, `page`, and
 `page_size`. `/api/documents` accepts `branch_id`, `semester_id`, `subject_id`,
@@ -246,6 +282,44 @@ the shape `{"items": [...], "total": 0, "page": 1, "page_size": 20}`.
 - Only documents with `status="approved"` **and** visibility `shared` or
   `public` appear publicly. Pending, rejected, removed, and private documents
   return `404` on the public detail endpoint.
+
+### Upload, moderation, and permission rules
+
+- **Allowed files:** PDF (`.pdf`, `application/pdf`), JPEG (`.jpg`/`.jpeg`,
+  `image/jpeg`), and PNG (`.png`, `image/png`). Extension, declared MIME type,
+  and file signature must agree.
+- **Validation:** filename sanitization rejects path separators, control
+  characters, `.`/`..`, and names over 255 characters. PDFs must start with
+  `%PDF-` and contain `%%EOF`; JPEGs must start with `FF D8 FF` and end with
+  `FF D9`; PNGs must start with the PNG signature and contain `IEND`.
+- **Size limit:** `MAX_UPLOAD_SIZE_MB` (default 10 MB, configurable 1–100).
+- **Hashing and duplicates:** every file is SHA-256 hashed. A student cannot
+  upload the same bytes twice while a non-rejected, non-removed copy exists.
+- **Storage:** files are written under `backend/uploads/shared/` or
+  `backend/uploads/private/` with UUID-generated names. The original filename
+  is metadata only. Uploads are never exposed as public static files.
+- **Shared uploads** start as `pending` and are excluded from the public
+  repository until an administrator approves them.
+- **Private uploads** are immediately `approved` for the owner and are excluded
+  from shared moderation and all public listings.
+- **Public viewing:** guests may view approved shared PDFs/images inline through
+  `GET /api/documents/{id}/view`. Pending, rejected, removed, and private files
+  return `404`.
+- **Downloads:** `GET /api/documents/{id}/download` always requires a valid
+  student or admin token. Guests receive `401`; the frontend redirects them to
+  login and returns them to the original page afterwards.
+- **Private access:** only the owner or an administrator may view, preview, or
+  download a private document. Other students receive `404` even if they guess
+  the document ID.
+- **Moderation:** approving records the approver and timestamp. Rejection and
+  removal require a 3–500 character reason. Every action is appended to
+  `document_moderation_logs`; history is never overwritten.
+- **Owner deletion:** only a private document can be soft-deleted by its owner.
+  The file is removed from disk, the row is retained with `status="removed"`,
+  and the reason is set to `Deleted by the owner.`
+- **Response safety:** public responses omit `file_path`, `sha256_hash`,
+  `file_size`, `owner_id`, and moderation reasons. Owner/admin responses include
+  only the fields needed for management.
 
 ### Register
 
@@ -348,7 +422,7 @@ endpoint, not the Phase 4 admin dashboard.
 {
   "status": "ok",
   "service": "TechNexa API",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "message": "TechNexa backend is running."
 }
 ```
@@ -426,9 +500,18 @@ stored role.
 - SQLAlchemy parameterized queries and a per-request session.
 - Auth pages prevent duplicate submissions and validate on the client, while
   the backend re-validates every field.
+- Uploads validate extension, MIME type, file signature, size, and filename
+  safety on the backend; the client checks are convenience only.
+- Files are stored outside any public static directory with generated names,
+  and every read re-checks authorization before opening the file.
+- Protected downloads and previews use Bearer-authenticated fetches; guests
+  cannot download approved shared files.
+- Path traversal is blocked for both client filenames and stored paths.
 
 Not implemented in this phase: rate limiting, account lockout, refresh tokens,
-password reset, email verification, OAuth, and server-side token revocation.
+password reset, email verification, OAuth, server-side token revocation, and
+antivirus scanning. Basic file-signature checks are not a substitute for
+malware scanning in a production deployment.
 
 ## Database
 
@@ -448,26 +531,36 @@ Tables created:
 | `branches`        | Engineering branches with unique names/codes and `created_at`. |
 | `semesters`       | Semester numbers with a positive-number check.            |
 | `subjects`        | Subjects linked to a branch and semester.                 |
-| `documents`       | Document metadata with status, visibility, and optional `exam_year`. |
+| `documents`       | Document metadata, storage path, hash, moderation state, and exam year. |
 | `document_chunks` | Extracted page text linked to a document.                 |
+| `document_moderation_logs` | Immutable approve/reject/remove history per document. |
 
-### Phase 4A schema upgrade
+### Phase 4A–4C schema upgrades
 
 `app/database/migrations.py` runs after `create_all()` on every startup. It
-adds the two Phase 4A columns only when they are missing:
+adds columns only when they are missing:
+
+Phase 4A:
 
 - `branches.created_at` — `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`.
 - `documents.exam_year` — nullable `INTEGER`, with an index.
 
-The upgrade uses additive `ALTER TABLE ... ADD COLUMN` statements. It never
-drops or recreates a table and never deletes or rewrites existing rows. The
-development database was upgraded in place and still contains the same tables.
+Phase 4B–4C:
 
-Phase 4A reuses the existing catalogue and document tables. No tables were
-dropped, recreated, or reset, and no pre-existing records were modified.
-Temporary catalogue rows and a temporary browser-test account used for manual
-verification were removed afterwards; the real database is empty in all six
-tables, as it was before Phase 4A.
+- `documents.original_filename`, `mime_type`, `file_size`, `sha256_hash`,
+  `description`, `unit`, `approved_by_id`, `approved_at`, and
+  `moderation_reason`.
+- Indexes on `documents.exam_year`, `documents.sha256_hash`, and
+  `documents.approved_by_id`.
+- A new `document_moderation_logs` table with document, admin, previous status,
+  new status, reason, and timestamp columns.
+
+The upgrades use additive `ALTER TABLE ... ADD COLUMN` and
+`CREATE INDEX IF NOT EXISTS` statements. They never drop or recreate a table and
+never delete or rewrite existing rows. `create_all()` creates only missing
+tables, so existing Phase 4A data is preserved. The development database was
+upgraded in place: all six original tables and their zero rows were retained,
+and the new moderation table was added.
 
 ## Frontend setup
 
@@ -491,6 +584,11 @@ Routes:
 | `/branches/:branchId/semesters/:semesterId`       | Subject browsing | Public                                      |
 | `/subjects/:subjectId`                            | Subject detail   | Public                                      |
 | `/repository`                                     | Repository       | Public                                      |
+| `/documents/:documentId`                          | Document detail  | Public for approved shared; owner/admin for private |
+| `/upload`                                         | Upload resource  | Student JWT                                 |
+| `/my-contributions`                               | My contributions | Student JWT                                 |
+| `/my-library`                                     | Private library  | Student JWT                                 |
+| `/admin/moderation`                               | Moderation       | Admin JWT                                   |
 | `/login`                                          | Login            | Public; authenticated users redirect home.  |
 | `/register`                                       | Registration     | Public; authenticated users redirect home.  |
 | `*`                                               | Redirect         | Unknown paths redirect to `/`.              |
@@ -533,14 +631,34 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Phase 4A brings the total to **36 tests**: 13 auth tests, 5 health regression
-tests, and 18 catalogue/repository tests. The Phase 4A tests cover public branch,
-semester, and subject listings; subject filtering by branch and semester; admin
-branch and subject creation, update, and deletion; duplicate semester numbers;
-student and unauthenticated denial; invalid branch or semester references;
-duplicate subject codes; deletion protection; and the public document visibility
-rules. They verify that pending, rejected, removed, and private documents are
-excluded and that `file_path`/`owner_id` never appear in public responses.
+Phase 4B–4C brings the total to **69 tests**: 13 auth tests, 5 health regression
+tests, 18 catalogue/repository tests, and 33 document tests.
+
+The auth, health, and catalogue suites remain unchanged and act as regression
+coverage for earlier phases. They cover registration, login, tokens, and roles;
+the health and database probes; public branch, semester, and subject listings;
+subject filtering; admin catalogue CRUD; duplicate codes and semester numbers;
+authorization denial; deletion protection; and public document visibility.
+
+The 33 document tests cover:
+
+- Upload validation: allowed PDF/JPEG/PNG signatures, rejected extension/MIME
+  mismatches, corrupt or truncated files, oversized files, unsafe filenames,
+  path traversal attempts, and configurable size limits.
+- Duplicate detection: the same SHA-256 bytes cannot be uploaded twice while a
+  live copy exists, and rejected/removed documents no longer block re-upload.
+- Moderation: shared uploads start pending and stay out of the public
+  repository; approve, reject with a reason, and remove with a reason succeed;
+  reasons are mandatory and length-checked; moderation history is preserved.
+- Permissions: guests can view approved shared files but receive `401` for
+  downloads; students can download approved shared files; students cannot read,
+  preview, download, or delete another student's private document by ID;
+  private libraries are owner-only; admins can preview and download any status.
+- Private lifecycle: private uploads are immediately approved for the owner,
+  excluded from public listings and moderation, and owner soft-deletion removes
+  the file while retaining the database row.
+- Response safety: public payloads never expose `file_path`, `sha256_hash`,
+  `file_size`, `owner_id`, or moderation reasons.
 
 Frontend checks:
 
@@ -552,13 +670,30 @@ npm.cmd run build
 
 The production build is written to `frontend/dist/`.
 
-Manual browser verification covered the full public journey
-(Home → CSE branch → Semester 3 → subject list → subject detail), subject search,
-repository filters for branch/semester/subject/type/exam year/title, the
-“No resources available yet” and “No branches yet” empty states, a `404`
-catalogue error state, login and registration with a temporary account, logout,
-and 390 px mobile layouts for the subject and repository pages. Temporary demo
-catalogue rows and the temporary account were removed afterwards.
+Manual browser verification for Phase 4B–4C used a temporary database and a
+backend on port `8001`, so the real development database was never touched. It
+covered:
+
+- Guest upload access redirecting to login with a preserved reason and returning
+  to `/upload` after sign-in.
+- A shared PDF upload staying pending, appearing in My Contributions, and being
+  absent from the public repository.
+- Admin moderation listing the pending upload, loading a safe blob preview,
+  approving it, and recording `pending → approved` history.
+- The approved document appearing publicly, guest inline preview working, and a
+  guest download redirecting to login with the destination preserved; after
+  sign-in the download returned `200` and completed.
+- A private PNG upload appearing in the owner's Private Library with working
+  image preview and download; a second student received “Document not found or
+  you do not have access to it.” for the same ID.
+- Admin rejection with a reason showing the reason in the owner's My
+  Contributions, and admin removal with a reason taking an approved document out
+  of the public repository.
+- Private library deletion confirmation removing the document from the library.
+
+The Phase 4A manual checks were repeated for the public catalogue and repository
+journey, including filters, empty states, error states, authentication, logout,
+and 390 px mobile layouts.
 
 ## Available frontend scripts
 
@@ -580,38 +715,44 @@ Tailwind CSS v4 is wired up through the official Vite plugin:
 There is no `tailwind.config.js` in v4. To customize the theme, extend the
 `@theme` block in `src/index.css`.
 
-## Phase 4A scope
+## Phase 4B–4C scope
 
 Implemented:
 
-- Public branch, semester, and subject read APIs with filters and pagination.
-- Admin-only branch, semester, and subject create/update/delete APIs protected
-  by `require_admin`; students receive `403` and anonymous callers `401`.
-- Relationship validation, duplicate-code rejection, and deletion protection
-  for referenced catalogue records.
-- Safe public repository metadata for approved documents with `shared` or
-  `public` visibility. Pending, rejected, removed, and private documents are
-  excluded, and file paths/owner IDs are never exposed.
-- Additive SQLite upgrade for `branches.created_at` and
-  `documents.exam_year`; no tables are dropped or recreated.
-- Responsive branch, semester, subject, subject-detail, and repository pages
-  with loading, error, empty, and pagination states.
-- 18 new catalogue/repository tests plus the existing auth and health suites.
-- Optional idempotent `scripts/seed_semesters.py` for semesters 1–8.
-
-Admin catalogue management is API-only in Phase 4A; there is no admin dashboard
-UI yet. Initial catalogue data is not inserted automatically. An administrator
-can create branches and subjects through the admin APIs, and may optionally run
-`python -m scripts.seed_semesters` to create semesters 1–8.
+- Secure `POST /api/documents/upload` for PDF, JPG/JPEG, and PNG with title,
+  branch, semester, subject, document type, optional exam year/unit/description,
+  and `Shared`/`Private` visibility.
+- Backend validation of extension, declared MIME type, file signature, size,
+  filename safety, and path traversal, plus SHA-256 hashing and per-owner
+  duplicate detection.
+- Generated storage names under `backend/uploads/shared/` and
+  `backend/uploads/private/`; no public static access to uploaded files.
+- Shared uploads start `pending` and only approved shared documents appear in
+  the public repository or public detail endpoint.
+- Admin moderation dashboard with pending and approved lists, safe preview,
+  approve, reject with a mandatory reason, remove with a reason, and preserved
+  moderation history.
+- Guest inline viewing of approved shared PDFs/images; protected downloads that
+  always require a signed-in account.
+- Owner-only private library with preview, download, and soft deletion.
+- Student pages for Upload Resource, My Contributions (including rejection
+  reasons), Private Library, and Document Details/Preview, with status badges
+  and upload progress.
+- Guest protected actions redirect to login, preserve the destination and
+  action, and return after sign-in; the backend rechecks authorization on every
+  request.
+- Additive SQLite upgrades for document metadata and a new
+  `document_moderation_logs` table; existing tables and rows are preserved.
+- 33 new document tests plus the existing 36 auth, health, and catalogue tests.
 
 Not implemented (reserved for later phases):
 
-- Physical PDF or image uploads, file downloads, or a PDF viewer.
 - OCR or handwriting recognition.
 - AI or semantic search, question-frequency analysis, exam trend charts.
 - Answer Bank or external information retrieval.
-- Admin dashboard UI or deployment.
-- Password reset, email verification, or OAuth.
+- Antivirus/malware scanning (only basic signature and integrity checks exist).
+- Rate limiting, refresh tokens, password reset, email verification, or OAuth.
+- Deployment configuration.
 
 ## Roadmap
 
@@ -623,9 +764,12 @@ Not implemented (reserved for later phases):
    role-based authorization, and authentication UI.
 4. **Phase 4A — Academic catalogue and repository foundation** ✅ Branches,
    semesters, subjects, public repository metadata, and admin catalogue APIs.
-5. **Phase 4B — Uploads and moderation** Next: document uploads, review
-   workflows, and file delivery.
-6. **Phase 5 — Search and insights** Smart search, OCR, frequently asked
+5. **Phase 4B — Uploads and moderation** ✅ Secure PDF/image uploads, duplicate
+   detection, admin review, public viewing, protected downloads, and private
+   libraries.
+6. **Phase 4C — Document experience** ✅ Upload, My Contributions, Private
+   Library, document detail/preview, and the admin moderation dashboard.
+7. **Phase 5 — Search and insights** Smart search, OCR, frequently asked
    analysis, and grounded answer retrieval.
 
 ## License

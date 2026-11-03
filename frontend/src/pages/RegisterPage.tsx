@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../layouts/AuthLayout'
 import AuthLoading from '../components/AuthLoading'
 import FormField from '../components/FormField'
 import PasswordField from '../components/PasswordField'
 import { useAuth } from '../hooks/useAuth'
 import { ApiError } from '../services/http'
+import type { RedirectTarget } from '../utils/redirect'
+import { safeRedirectPath } from '../utils/redirect'
 import {
   validateConfirmPassword,
   validateEmail,
@@ -21,9 +23,16 @@ type FieldErrors = {
   confirmPassword?: string
 }
 
+type RegisterLocationState = {
+  from?: RedirectTarget
+  reason?: string
+}
+
 export default function RegisterPage() {
   const { user, status, register } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const state = (location.state as RegisterLocationState | null) ?? null
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -38,7 +47,7 @@ export default function RegisterPage() {
   }
 
   if (status === 'authenticated' && user) {
-    return <Navigate to="/" replace />
+    return <Navigate to={safeRedirectPath(state?.from)} replace />
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -81,7 +90,12 @@ export default function RegisterPage() {
 
       navigate('/login', {
         replace: true,
-        state: { registered: true, email: normalizedEmail },
+        state: {
+          registered: true,
+          email: normalizedEmail,
+          from: state?.from,
+          reason: state?.reason,
+        },
       })
     } catch (error) {
       if (error instanceof ApiError) {
@@ -110,6 +124,7 @@ export default function RegisterPage() {
           Already have an account?{' '}
           <Link
             to="/login"
+            state={{ from: state?.from, reason: state?.reason }}
             className="font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
           >
             Sign in

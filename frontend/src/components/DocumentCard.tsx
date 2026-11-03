@@ -17,6 +17,16 @@ const typeConfig: Record<
     icon: 'notes',
     className: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-300',
   },
+  assignment: {
+    label: 'Assignment',
+    icon: 'notes',
+    className: 'border-violet-400/30 bg-violet-400/10 text-violet-300',
+  },
+  other: {
+    label: 'Other',
+    icon: 'papers',
+    className: 'border-slate-400/30 bg-slate-400/10 text-slate-300',
+  },
   reference: {
     label: 'Reference',
     icon: 'book',
@@ -60,7 +70,12 @@ export default function DocumentCard({
       </div>
 
       <h3 className="mt-3 text-base font-semibold text-white">
-        {document.title}
+        <Link
+          to={`/documents/${document.id}`}
+          className="transition-colors hover:text-cyan-300"
+        >
+          {document.title}
+        </Link>
       </h3>
 
       <p className="mt-1.5 text-sm text-slate-400">
@@ -81,6 +96,14 @@ export default function DocumentCard({
         {document.semester && <span>Semester {document.semester.number}</span>}
         <span>Uploaded {formatDate(document.uploaded_at)}</span>
       </div>
+
+      <Link
+        to={`/documents/${document.id}`}
+        className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+      >
+        View details
+        <Icon name="chevronRight" className="h-3.5 w-3.5" />
+      </Link>
     </article>
   )
 }

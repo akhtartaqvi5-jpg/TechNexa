@@ -2,17 +2,34 @@ import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 
-const navLinks = [
+const publicLinks = [
   { label: 'Home', to: '/' },
   { label: 'Catalogue', to: '/branches' },
   { label: 'Repository', to: '/repository' },
+]
+
+const guestLinks = [
   { label: 'Roadmap', to: '/#roadmap' },
   { label: 'About', to: '/#about' },
+]
+
+const studentLinks = [
+  { label: 'Upload', to: '/upload' },
+  { label: 'Contributions', to: '/my-contributions' },
+  { label: 'Library', to: '/my-library' },
 ]
 
 export default function Navbar() {
   const { user, status, logout } = useAuth()
   const [loggingOut, setLoggingOut] = useState(false)
+
+  const navLinks = [
+    ...publicLinks,
+    ...(status === 'authenticated' ? studentLinks : guestLinks),
+    ...(user?.role === 'admin'
+      ? [{ label: 'Moderation', to: '/admin/moderation' }]
+      : []),
+  ]
 
   const handleLogout = async () => {
     if (loggingOut) {
@@ -44,7 +61,7 @@ export default function Navbar() {
             </span>
           </Link>
           <span className="hidden rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-xs font-medium text-cyan-300 sm:inline-flex">
-            Phase 4A · Catalogue
+            Phase 4B–4C · Documents
           </span>
         </div>
 

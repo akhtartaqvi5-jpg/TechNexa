@@ -84,12 +84,35 @@ def _load_token_expiry_minutes() -> int:
     return minutes
 
 
+def _load_max_upload_size_bytes() -> int:
+    """Read the maximum accepted upload size (default: 10 MiB)."""
+    raw_value = os.getenv("MAX_UPLOAD_SIZE_MB", "10")
+
+    try:
+        megabytes = int(raw_value)
+    except ValueError as exc:
+        raise RuntimeError("MAX_UPLOAD_SIZE_MB must be an integer.") from exc
+
+    if not 1 <= megabytes <= 100:
+        raise RuntimeError("MAX_UPLOAD_SIZE_MB must be between 1 and 100.")
+
+    return megabytes * 1024 * 1024
+
+
+def _load_uploads_dir() -> Path:
+    """Return the private upload root, outside any public static directory."""
+    raw_value = os.getenv("UPLOADS_DIR", "").strip()
+    if raw_value:
+        return Path(raw_value).expanduser().resolve()
+    return (BACKEND_DIR / "uploads").resolve()
+
+
 @dataclass(frozen=True)
 class Settings:
     """Runtime settings for the TechNexa API."""
 
     app_name: str = "TechNexa API"
-    app_version: str = "0.4.0"
+    app_version: str = "0.5.0"
     app_env: str = APP_ENV
     api_prefix: str = "/api"
     database_url: str = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
@@ -99,6 +122,8 @@ class Settings:
     )
     jwt_secret_key: str = _load_jwt_secret()
     access_token_expire_minutes: int = _load_token_expiry_minutes()
+    max_upload_size_bytes: int = _load_max_upload_size_bytes()
+    uploads_dir: Path = _load_uploads_dir()
 
 
 settings = Settings()

@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 TEST_DATA_DIR = Path(tempfile.mkdtemp(prefix="technexa-tests-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(TEST_DATA_DIR / 'test.db').as_posix()}"
+os.environ["UPLOADS_DIR"] = str(TEST_DATA_DIR / "uploads")
 
 # Imported after DATABASE_URL is set so the engine uses the temporary database.
 from app.database.connection import engine  # noqa: E402

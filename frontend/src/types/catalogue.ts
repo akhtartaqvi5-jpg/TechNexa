@@ -27,7 +27,12 @@ export type Paginated<T> = {
   page_size: number
 }
 
-export type DocumentType = 'pyq' | 'notes' | 'reference'
+export type DocumentType =
+  | 'pyq'
+  | 'notes'
+  | 'assignment'
+  | 'other'
+  | 'reference'
 
 export type RepositoryDocument = {
   id: number
@@ -36,6 +41,9 @@ export type RepositoryDocument = {
   visibility: string
   status: string
   exam_year: number | null
+  unit: string | null
+  description: string | null
+  mime_type: string | null
   uploaded_at: string
   subject: { id: number; name: string; code: string } | null
   branch: BranchSummary | null

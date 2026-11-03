@@ -34,7 +34,10 @@ class User(Base):
         DateTime(timezone=True), nullable=False, default=utc_now
     )
 
-    documents: Mapped[list["Document"]] = relationship(back_populates="owner")
+    documents: Mapped[list["Document"]] = relationship(
+        back_populates="owner",
+        foreign_keys="Document.owner_id",
+    )
 
     def __repr__(self) -> str:
         return f"User(id={self.id!r}, email={self.email!r}, role={self.role!r})"

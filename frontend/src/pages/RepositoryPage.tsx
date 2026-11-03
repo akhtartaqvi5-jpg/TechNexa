@@ -310,6 +310,8 @@ export default function RepositoryPage() {
                 <option value="">All types</option>
                 <option value="pyq">Previous year papers</option>
                 <option value="notes">Notes</option>
+                <option value="assignment">Assignments</option>
+                <option value="other">Other</option>
                 <option value="reference">Reference</option>
               </select>
             </label>
