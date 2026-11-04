@@ -39,7 +39,7 @@ function SemesterBrowser({ branchId }: { branchId: number }) {
       >
         <Link
           to="/branches"
-          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+          className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
         >
           <Icon name="branch" className="h-4 w-4" />
           All branches
@@ -67,18 +67,18 @@ function SemesterBrowser({ branchId }: { branchId: number }) {
               <li key={semester.id}>
                 <Link
                   to={`/branches/${branchId}/semesters/${semester.id}`}
-                  className="group flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/[0.04]"
+                  className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-brand/40 hover:bg-brand-soft"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-slate-950 text-cyan-300">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-brand-strong">
                     <Icon name="calendar" className="h-5 w-5" />
                   </span>
-                  <span className="mt-4 text-xs font-semibold tracking-[0.16em] text-slate-500 uppercase">
+                  <span className="mt-4 text-xs font-semibold tracking-[0.16em] text-ink-muted uppercase">
                     Semester
                   </span>
-                  <span className="mt-1 text-2xl font-semibold text-white">
+                  <span className="mt-1 text-2xl font-semibold text-ink">
                     {semester.number}
                   </span>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-cyan-300">
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-strong">
                     View subjects
                     <Icon
                       name="chevronRight"

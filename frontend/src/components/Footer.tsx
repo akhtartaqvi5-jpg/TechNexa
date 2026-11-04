@@ -1,45 +1,142 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 
 const year = new Date().getFullYear()
 
 export default function Footer() {
+  const { user, status } = useAuth()
+  const isAuthenticated = status === 'authenticated' && Boolean(user)
+
   return (
-    <footer className="border-t border-white/10 bg-slate-950">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-        <div>
-          <p className="text-base font-semibold text-white">
-            Tech<span className="text-cyan-400">Nexa</span>
-          </p>
-          <p className="mt-1 text-sm text-slate-400">
-            Smarter Preparation. Stronger Engineering.
-          </p>
+    <footer className="border-t border-border bg-surface">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <Link
+              to="/"
+              className="font-serif text-lg font-semibold tracking-tight text-ink"
+            >
+              Tech<span className="text-brand-strong">Nexa</span>
+            </Link>
+            <p className="mt-2 max-w-xs text-sm leading-6 text-ink-muted">
+              A shared study library for engineering students. Find papers,
+              notes and the subject material you need.
+            </p>
+            <p className="mt-3 text-sm font-medium text-brand-strong">
+              Smarter Preparation. Stronger Engineering.
+            </p>
+          </div>
+
+          <nav aria-label="Browse links">
+            <h2 className="text-xs font-semibold tracking-[0.14em] text-ink-subtle uppercase">
+              Browse
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link
+                  to="/branches"
+                  className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                >
+                  Catalogue
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/repository"
+                  className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                >
+                  Repository
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/#about"
+                  className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                >
+                  About TechNexa
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/#roadmap"
+                  className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                >
+                  Roadmap
+                </Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Account links">
+            <h2 className="text-xs font-semibold tracking-[0.14em] text-ink-subtle uppercase">
+              Your account
+            </h2>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {isAuthenticated ? (
+                <>
+                  <li>
+                    <Link
+                      to="/upload"
+                      className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                    >
+                      Share a resource
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/my-contributions"
+                      className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                    >
+                      My contributions
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/my-library"
+                      className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                    >
+                      My library
+                    </Link>
+                  </li>
+                  {user?.role === 'admin' && (
+                    <li>
+                      <Link
+                        to="/admin/moderation"
+                        className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                      >
+                        Moderation
+                      </Link>
+                    </li>
+                  )}
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link
+                      to="/login"
+                      className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                    >
+                      Sign in
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/register"
+                      className="rounded text-ink-muted transition-colors hover:text-brand-strong"
+                    >
+                      Create account
+                    </Link>
+                  </li>
+                </>
+              )}
+            </ul>
+          </nav>
         </div>
 
-        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link
-            to="/branches"
-            className="text-slate-400 transition-colors hover:text-white"
-          >
-            Catalogue
-          </Link>
-          <Link
-            to="/repository"
-            className="text-slate-400 transition-colors hover:text-white"
-          >
-            Repository
-          </Link>
-          <Link
-            to="/login"
-            className="text-slate-400 transition-colors hover:text-white"
-          >
-            Sign in
-          </Link>
-        </nav>
-
-        <p className="text-xs text-slate-400">
-          © {year} TechNexa · Phase 4A academic catalogue · Built with React,
-          TypeScript, Vite, Tailwind CSS, FastAPI, and SQLite.
-        </p>
+        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} TechNexa</p>
+          <p>Built by students, for students.</p>
+        </div>
       </div>
     </footer>
   )

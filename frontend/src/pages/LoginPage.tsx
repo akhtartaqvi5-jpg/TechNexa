@@ -94,14 +94,14 @@ export default function LoginPage() {
             New to TechNexa?{' '}
             <Link
               to="/register"
-              className="font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+              className="font-semibold text-brand-strong transition-colors hover:text-brand-strong"
             >
               Create an account
             </Link>
           </p>
           <Link
             to="/"
-            className="text-xs text-slate-500 transition-colors hover:text-slate-300"
+            className="text-xs text-ink-muted transition-colors hover:text-ink-muted"
           >
             Continue browsing
           </Link>
@@ -110,7 +110,7 @@ export default function LoginPage() {
     >
       {state?.reason && (
         <div
-          className="mb-5 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-3 text-sm text-cyan-100"
+          className="mb-5 rounded-lg border border-brand/30 bg-brand-soft px-3.5 py-3 text-sm text-brand-strong"
           role="status"
         >
           {state.reason}
@@ -119,7 +119,7 @@ export default function LoginPage() {
 
       {state?.registered && (
         <div
-          className="mb-5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-3 text-sm text-emerald-200"
+          className="mb-5 rounded-lg border border-success/30 bg-success-soft px-3.5 py-3 text-sm text-success"
           role="status"
         >
           Account created successfully. Sign in with your new student account.
@@ -128,7 +128,7 @@ export default function LoginPage() {
 
       {formError && (
         <div
-          className="mb-5 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3.5 py-3 text-sm text-rose-200"
+          className="mb-5 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
           role="alert"
         >
           {formError}
@@ -178,12 +178,12 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-70"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-70"
         >
           {submitting ? (
             <>
               <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950/30 border-t-slate-950"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
                 aria-hidden="true"
               />
               Signing in…
@@ -194,7 +194,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="mt-5 text-xs leading-5 text-slate-500">
+      <p className="mt-5 text-xs leading-5 text-ink-muted">
         Your password is sent only to the TechNexa API and is never stored in
         the browser.
       </p>

@@ -126,29 +126,26 @@ export default function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative isolate overflow-hidden border-b border-white/10">
-        <div className="hero-grid pointer-events-none absolute inset-0 -z-10" />
-        <div className="hero-glow pointer-events-none absolute inset-0 -z-10" />
-
+      <section className="relative isolate overflow-hidden border-b border-border">
         <div className="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-28">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" />
               Engineering students&apos; learning platform
             </span>
 
-            <h1 className="mt-6 text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl">
+            <h1 className="mt-6 text-5xl font-semibold tracking-tight text-ink sm:text-6xl lg:text-7xl">
               Tech
-              <span className="bg-gradient-to-r from-indigo-400 to-cyan-300 bg-clip-text text-transparent">
+              <span className="text-brand-strong">
                 Nexa
               </span>
             </h1>
 
-            <p className="mt-4 text-xl font-medium text-slate-100 sm:text-2xl">
+            <p className="mt-4 text-xl font-medium text-ink sm:text-2xl">
               Smarter Preparation. Stronger Engineering.
             </p>
 
-            <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
+            <p className="mt-5 max-w-2xl text-base leading-7 text-ink-muted sm:text-lg">
               TechNexa brings previous year question papers, study notes, and a
               structured academic catalogue into one focused workspace. Browse
               approved resources, then create a student account to upload
@@ -158,20 +155,20 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/branches"
-                className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand"
               >
                 Browse the catalogue
                 <Icon name="arrow" className="h-4 w-4" />
               </Link>
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
               >
                 Create your account
               </Link>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+                className="inline-flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
               >
                 Sign in
               </Link>
@@ -181,7 +178,7 @@ export default function HomePage() {
               {stack.map((item) => (
                 <li
                   key={item}
-                  className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-slate-400"
+                  className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-ink-muted"
                 >
                   {item}
                 </li>
@@ -191,36 +188,32 @@ export default function HomePage() {
 
           {/* Workspace preview */}
           <div className="relative">
-            <div
-              className="pointer-events-none absolute -inset-6 -z-10 rounded-[2rem] bg-indigo-500/10 blur-2xl"
-              aria-hidden="true"
-            />
-            <div className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 shadow-2xl shadow-indigo-950/40 backdrop-blur">
-              <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="rounded-3xl border border-border bg-surface p-6 shadow-card">
+              <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
                 <div>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-semibold text-ink">
                     Preparation workspace
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-ink-muted">
                     A preview of live and planned modules
                   </p>
                 </div>
-                <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[11px] font-medium text-cyan-300">
+                <span className="rounded-full border border-brand/30 bg-brand-soft px-2.5 py-1 text-[11px] font-medium text-brand-strong">
                   Preview
                 </span>
               </div>
 
-              <ul className="divide-y divide-white/5">
+              <ul className="divide-y divide-border">
                 {workspaceItems.map((item) => (
                   <li key={item.label} className="flex items-center gap-3 py-3.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-slate-950 text-cyan-300">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-brand-strong">
                       <Icon name={item.icon} className="h-4.5 w-4.5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium text-slate-200">
+                      <span className="block text-sm font-medium text-ink">
                         {item.label}
                       </span>
-                      <span className="block truncate text-xs text-slate-400">
+                      <span className="block truncate text-xs text-ink-muted">
                         {item.meta}
                       </span>
                     </span>
@@ -230,7 +223,7 @@ export default function HomePage() {
 
               <BackendStatus />
 
-              <p className="mt-3 text-[11px] leading-5 text-slate-400">
+              <p className="mt-3 text-[11px] leading-5 text-ink-muted">
                 Through Phase 5A, the catalogue, secure uploads, moderation,
                 protected downloads, and local text extraction are live.
                 Search and insights arrive in Phase 5B.
@@ -241,16 +234,16 @@ export default function HomePage() {
       </section>
 
       {/* Features */}
-      <section id="features" className="scroll-mt-20 border-b border-white/10">
+      <section id="features" className="scroll-mt-20 border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.2em] text-cyan-400 uppercase">
+            <p className="text-xs font-semibold tracking-[0.2em] text-brand-strong uppercase">
               Platform vision
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               Built for the way engineers study
             </h2>
-            <p className="mt-4 text-base leading-7 text-slate-400">
+            <p className="mt-4 text-base leading-7 text-ink-muted">
               Every part of TechNexa is designed to shorten the distance between
               a question and a reliable answer.
             </p>
@@ -265,16 +258,16 @@ export default function HomePage() {
       </section>
 
       {/* Roadmap */}
-      <section id="roadmap" className="scroll-mt-20 border-b border-white/10">
+      <section id="roadmap" className="scroll-mt-20 border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.2em] text-cyan-400 uppercase">
+            <p className="text-xs font-semibold tracking-[0.2em] text-brand-strong uppercase">
               Roadmap
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               A measured path to launch
             </h2>
-            <p className="mt-4 text-base leading-7 text-slate-400">
+            <p className="mt-4 text-base leading-7 text-ink-muted">
               TechNexa is being built in clear phases so the foundation stays
               stable as new capabilities arrive.
             </p>
@@ -287,26 +280,26 @@ export default function HomePage() {
               return (
                 <li
                   key={item.phase}
-                  className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-6"
+                  className="flex flex-col rounded-2xl border border-border bg-surface p-6"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-semibold tracking-[0.18em] text-slate-400 uppercase">
+                    <span className="text-xs font-semibold tracking-[0.18em] text-ink-muted uppercase">
                       {item.phase}
                     </span>
                     <span
                       className={
                         isComplete
-                          ? 'rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300'
-                          : 'rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-400'
+                          ? 'rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-[11px] font-medium text-success'
+                          : 'rounded-full border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-ink-muted'
                       }
                     >
                       {item.status}
                     </span>
                   </div>
-                  <h3 className="mt-4 text-base font-semibold text-white">
+                  <h3 className="mt-4 text-base font-semibold text-ink">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-400">
+                  <p className="mt-2 text-sm leading-6 text-ink-muted">
                     {item.description}
                   </p>
                 </li>
@@ -320,19 +313,19 @@ export default function HomePage() {
       <section id="about" className="scroll-mt-20">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:px-8">
           <div>
-            <p className="text-xs font-semibold tracking-[0.2em] text-cyan-400 uppercase">
+            <p className="text-xs font-semibold tracking-[0.2em] text-brand-strong uppercase">
               About TechNexa
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               One focused place to prepare
             </h2>
-            <p className="mt-4 text-base leading-7 text-slate-400">
+            <p className="mt-4 text-base leading-7 text-ink-muted">
               Engineering students collect study material across chats, drives,
               and photocopied notes. TechNexa replaces that scattered process
               with an organized library and search that understands your
               documents.
             </p>
-            <p className="mt-4 text-base leading-7 text-slate-400">
+            <p className="mt-4 text-base leading-7 text-ink-muted">
               The long-term goal is simple: ask a question, get a grounded
               answer, and see exactly where it came from. Phases 1–5A deliver
               the frontend, API, authentication, academic catalogue, secure
@@ -341,11 +334,11 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-            <h3 className="text-sm font-semibold text-white">
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <h3 className="text-sm font-semibold text-ink">
               Included so far
             </h3>
-            <ul className="mt-4 space-y-3 text-sm text-slate-400">
+            <ul className="mt-4 space-y-3 text-sm text-ink-muted">
               {[
                 'React + TypeScript frontend powered by Vite',
                 'Tailwind CSS integration and design tokens',
@@ -365,7 +358,7 @@ export default function HomePage() {
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <span
-                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 text-xs text-emerald-300"
+                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success-soft text-xs text-success"
                     aria-hidden="true"
                   >
                     ✓
@@ -374,7 +367,7 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-5 text-slate-400">
+            <p className="mt-5 border-t border-border pt-4 text-xs leading-5 text-ink-muted">
               Smart search, handwriting recognition, question-frequency
               analysis, answer retrieval, and deployment are intentionally not
               part of Phase 5A.

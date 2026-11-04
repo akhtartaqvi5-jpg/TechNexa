@@ -22,44 +22,52 @@ export default function PageHeader({
   children,
 }: PageHeaderProps) {
   return (
-    <section className="relative isolate overflow-hidden border-b border-white/10">
-      <div className="hero-grid pointer-events-none absolute inset-0 -z-10" />
-      <div className="hero-glow pointer-events-none absolute inset-0 -z-10" />
-
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <section className="border-b border-border bg-canvas">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-            {crumbs.map((crumb, index) => (
-              <li key={`${crumb.label}-${index}`} className="flex items-center gap-1.5">
-                {index > 0 && (
-                  <span aria-hidden="true" className="text-slate-600">
-                    /
-                  </span>
-                )}
-                {crumb.to ? (
-                  <Link
-                    to={crumb.to}
-                    className="rounded transition-colors hover:text-cyan-300"
-                  >
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <span aria-current="page" className="text-slate-300">
-                    {crumb.label}
-                  </span>
-                )}
-              </li>
-            ))}
+          <ol className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+            {crumbs.map((crumb, index) => {
+              const isLast = index === crumbs.length - 1
+
+              return (
+                <li
+                  key={`${crumb.label}-${index}`}
+                  className="flex min-w-0 items-center gap-1.5"
+                >
+                  {index > 0 && (
+                    <span aria-hidden="true" className="text-ink-subtle">
+                      /
+                    </span>
+                  )}
+                  {crumb.to && !isLast ? (
+                    <Link
+                      to={crumb.to}
+                      className="max-w-[16rem] truncate rounded transition-colors hover:text-brand-strong"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span
+                      aria-current={isLast ? 'page' : undefined}
+                      className="max-w-[20rem] truncate text-ink"
+                      title={crumb.label}
+                    >
+                      {crumb.label}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
           </ol>
         </nav>
 
-        <p className="mt-7 text-xs font-semibold tracking-[0.2em] text-cyan-400 uppercase">
+        <p className="mt-7 text-xs font-semibold tracking-[0.16em] text-brand-strong uppercase">
           {eyebrow}
         </p>
-        <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+        <h1 className="mt-3 max-w-3xl font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl lg:text-[2.75rem]">
           {title}
         </h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
+        <p className="mt-4 max-w-2xl text-base leading-7 text-ink-muted">
           {description}
         </p>
 

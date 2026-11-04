@@ -32,9 +32,9 @@ function isOwnerDocument(
 
 function MetaRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-white/5 py-2.5 last:border-0">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-right text-xs font-medium text-slate-200">{value}</dd>
+    <div className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0">
+      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dd className="text-right text-xs font-medium text-ink">{value}</dd>
     </div>
   )
 }
@@ -152,11 +152,11 @@ export default function DocumentDetailPage() {
       >
         <div className="flex flex-wrap items-center gap-3">
           <DocumentStatusBadge status={status} />
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
+          <span className="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs text-ink-muted">
             {isPrivate ? 'Private library' : 'Shared repository'}
           </span>
           {document.exam_year && (
-            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
+            <span className="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs text-ink-muted">
               Exam {document.exam_year}
             </span>
           )}
@@ -166,7 +166,7 @@ export default function DocumentDetailPage() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         {uploaded && (
           <div
-            className="mb-5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-3 text-sm text-emerald-200"
+            className="mb-5 rounded-lg border border-success/30 bg-success-soft px-3.5 py-3 text-sm text-success"
             role="status"
           >
             Upload complete. {isPrivate
@@ -180,8 +180,8 @@ export default function DocumentDetailPage() {
             <div
               className={`mb-5 rounded-lg border px-3.5 py-3 text-sm ${
                 status === 'rejected'
-                  ? 'border-rose-400/30 bg-rose-400/10 text-rose-100'
-                  : 'border-slate-400/20 bg-slate-400/10 text-slate-200'
+                  ? 'border-danger/30 bg-danger-soft text-ink'
+                  : 'border-border-strong bg-surface-muted text-ink'
               }`}
               role="status"
             >
@@ -195,10 +195,10 @@ export default function DocumentDetailPage() {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-white">Document preview</h2>
+              <h2 className="text-lg font-semibold text-ink">Document preview</h2>
               <Link
                 to={isPrivate ? '/my-library' : '/repository'}
-                className="text-xs font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+                className="text-xs font-semibold text-brand-strong transition-colors hover:text-brand-strong"
               >
                 {isPrivate ? 'Back to private library' : 'Back to repository'}
               </Link>
@@ -213,11 +213,11 @@ export default function DocumentDetailPage() {
                 mode={isAdmin ? 'admin' : 'view'}
               />
             ) : (
-              <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-6 py-12 text-center">
-                <p className="text-sm font-semibold text-amber-100">
+              <div className="rounded-xl border border-warning/30 bg-warning-soft px-6 py-12 text-center">
+                <p className="text-sm font-semibold text-warning-ink">
                   Preview unavailable
                 </p>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-amber-100/75">
+                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
                   {status === 'pending'
                     ? 'This shared upload is waiting for administrator review. It becomes viewable after approval.'
                     : status === 'rejected'
@@ -229,8 +229,8 @@ export default function DocumentDetailPage() {
           </div>
 
           <aside className="space-y-4">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="text-sm font-semibold text-white">Details</h2>
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="text-sm font-semibold text-ink">Details</h2>
               <dl className="mt-3">
                 <MetaRow
                   label="Type"
@@ -282,17 +282,17 @@ export default function DocumentDetailPage() {
             </div>
 
             {document.description && (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                <h2 className="text-sm font-semibold text-white">Description</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-400">
+              <div className="rounded-2xl border border-border bg-surface p-5">
+                <h2 className="text-sm font-semibold text-ink">Description</h2>
+                <p className="mt-2 text-sm leading-6 text-ink-muted">
                   {document.description}
                 </p>
               </div>
             )}
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="text-sm font-semibold text-white">Access</h2>
-              <p className="mt-2 text-xs leading-5 text-slate-400">
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="text-sm font-semibold text-ink">Access</h2>
+              <p className="mt-2 text-xs leading-5 text-ink-muted">
                 {isPrivate
                   ? 'Private files are available only to their owner and authorized administrators.'
                   : 'Approved shared files can be viewed by anyone. Downloads require a signed-in student account.'}
@@ -305,21 +305,21 @@ export default function DocumentDetailPage() {
                 />
               </div>
               {!user && isApproved && !isPrivate && (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-ink-muted">
                   You will be asked to sign in before the download starts.
                 </p>
               )}
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="text-sm font-semibold text-white">Safety</h2>
-              <p className="mt-2 text-xs leading-5 text-slate-400">
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="text-sm font-semibold text-ink">Safety</h2>
+              <p className="mt-2 text-xs leading-5 text-ink-muted">
                 Files are served only through authorized backend endpoints.
                 Internal storage paths are never exposed.
               </p>
               <Link
                 to="/upload"
-                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-strong transition-colors hover:text-brand-strong"
               >
                 Upload your own resource
                 <Icon name="chevronRight" className="h-3.5 w-3.5" />

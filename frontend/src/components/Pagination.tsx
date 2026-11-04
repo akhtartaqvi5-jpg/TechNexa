@@ -1,3 +1,5 @@
+import { buttonClasses } from './buttonStyles'
+
 type PaginationProps = {
   page: number
   total: number
@@ -22,12 +24,12 @@ export default function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="mt-8 flex flex-col gap-3 border-t border-white/10 pt-5 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between"
+      className="mt-8 flex flex-col gap-3 border-t border-border pt-5 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between"
     >
       <p>
-        Showing <span className="text-slate-200">{start}</span>–
-        <span className="text-slate-200">{end}</span> of{' '}
-        <span className="text-slate-200">{total}</span>
+        Showing <span className="font-medium text-ink">{start}</span>–
+        <span className="font-medium text-ink">{end}</span> of{' '}
+        <span className="font-medium text-ink">{total}</span>
       </p>
 
       <div className="flex items-center gap-2">
@@ -35,18 +37,24 @@ export default function Pagination({
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className={buttonClasses({
+            variant: 'secondary',
+            size: 'sm',
+          })}
         >
           Previous
         </button>
-        <span className="px-2 text-xs text-slate-500">
+        <span className="px-2 text-xs text-ink-muted">
           Page {page} of {pages}
         </span>
         <button
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= pages}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className={buttonClasses({
+            variant: 'secondary',
+            size: 'sm',
+          })}
         >
           Next
         </button>

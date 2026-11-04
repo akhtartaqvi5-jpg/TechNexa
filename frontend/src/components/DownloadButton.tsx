@@ -4,6 +4,7 @@ import { fetchDocumentDownload } from '../services/documentsApi'
 import { getAccessToken } from '../services/tokenStorage'
 import { useAuth } from '../hooks/useAuth'
 import { getErrorMessage } from '../utils/apiError'
+import { buttonClasses } from './buttonStyles'
 
 type DownloadButtonProps = {
   documentId: number
@@ -93,13 +94,13 @@ export default function DownloadButton({
         title={disabledReason ?? undefined}
         className={
           className ||
-          'inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60'
+          buttonClasses({ variant: 'primary', size: 'md' })
         }
       >
         {loading ? (
           <>
             <span
-              className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950/30 border-t-slate-950"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
               aria-hidden="true"
             />
             Preparing…
@@ -124,10 +125,10 @@ export default function DownloadButton({
       </button>
 
       {disabledReason && (
-        <p className="mt-2 text-xs text-slate-500">{disabledReason}</p>
+        <p className="mt-2 text-xs text-ink-muted">{disabledReason}</p>
       )}
       {error && (
-        <p className="mt-2 text-xs text-rose-300" role="alert">
+        <p className="mt-2 text-xs font-medium text-danger" role="alert">
           {error}
         </p>
       )}

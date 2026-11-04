@@ -95,7 +95,7 @@ function RepositoryResults({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+            className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
           >
             <Icon name="refresh" className="h-4 w-4" />
             Reset filters
@@ -107,12 +107,14 @@ function RepositoryResults({
 
   return (
     <>
+      <h2 className="sr-only">Repository results</h2>
+
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-400">
-          <span className="font-medium text-slate-200">{data.total}</span>{' '}
+        <p className="text-sm text-ink-muted">
+          <span className="font-medium text-ink">{data.total}</span>{' '}
           {data.total === 1 ? 'resource' : 'resources'} found
         </p>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-muted">
           Approved and shared documents only
         </p>
       </div>
@@ -225,7 +227,7 @@ export default function RepositoryPage() {
       >
         <Link
           to="/branches"
-          className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+          className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
         >
           <Icon name="branch" className="h-4 w-4" />
           Browse by branch
@@ -235,20 +237,20 @@ export default function RepositoryPage() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+          className="rounded-2xl border border-border bg-surface p-5"
         >
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Icon name="filter" className="h-4 w-4 text-cyan-300" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Icon name="filter" className="h-4 w-4 text-brand-strong" />
             Filters
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-400">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-ink-muted">
               Branch
               <select
                 value={branchId}
                 onChange={(event) => handleBranchChange(event.target.value)}
-                className="rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5 text-sm text-white focus:border-cyan-400/60 focus:outline-none"
+                className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
               >
                 <option value="">All branches</option>
                 {options.data?.branches.map((branch) => (
@@ -259,12 +261,12 @@ export default function RepositoryPage() {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-400">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-ink-muted">
               Semester
               <select
                 value={semesterId}
                 onChange={(event) => handleSemesterChange(event.target.value)}
-                className="rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5 text-sm text-white focus:border-cyan-400/60 focus:outline-none"
+                className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
               >
                 <option value="">All semesters</option>
                 {options.data?.semesters.map((semester) => (
@@ -275,7 +277,7 @@ export default function RepositoryPage() {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-400">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-ink-muted">
               Subject
               <select
                 value={subjectId}
@@ -284,7 +286,7 @@ export default function RepositoryPage() {
                   setPage(1)
                 }}
                 disabled={subjectOptions.loading}
-                className="rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5 text-sm text-white focus:border-cyan-400/60 focus:outline-none disabled:opacity-60"
+                className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none disabled:opacity-60"
               >
                 <option value="">
                   {subjectOptions.loading ? 'Loading subjects…' : 'All subjects'}
@@ -297,7 +299,7 @@ export default function RepositoryPage() {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-400">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-ink-muted">
               Document type
               <select
                 value={documentType}
@@ -305,7 +307,7 @@ export default function RepositoryPage() {
                   setDocumentType(event.target.value as DocumentType | '')
                   setPage(1)
                 }}
-                className="rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5 text-sm text-white focus:border-cyan-400/60 focus:outline-none"
+                className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
               >
                 <option value="">All types</option>
                 <option value="pyq">Previous year papers</option>
@@ -316,7 +318,7 @@ export default function RepositoryPage() {
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-400">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-ink-muted">
               Exam year
               <input
                 type="number"
@@ -326,18 +328,18 @@ export default function RepositoryPage() {
                 placeholder="e.g. 2025"
                 value={examYearInput}
                 onChange={(event) => setExamYearInput(event.target.value)}
-                className="rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
+                className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
               />
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-400">
+            <label className="flex min-w-0 flex-col gap-1.5 text-xs font-medium text-ink-muted">
               Search titles
               <input
                 type="search"
                 placeholder="Search document titles"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                className="rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
+                className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
               />
             </label>
           </div>
@@ -345,7 +347,7 @@ export default function RepositoryPage() {
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand"
             >
               <Icon name="search" className="h-4 w-4" />
               Apply filters
@@ -354,7 +356,7 @@ export default function RepositoryPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
               >
                 <Icon name="refresh" className="h-4 w-4" />
                 Reset

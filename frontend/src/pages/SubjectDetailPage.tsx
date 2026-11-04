@@ -77,14 +77,14 @@ function SubjectDetailView({
                 ? `/branches/${data.subject.branch.id}/semesters/${data.subject.semester.id}`
                 : '/branches'
             }
-            className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+            className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
           >
             <Icon name="calendar" className="h-4 w-4" />
             Back to semester
           </Link>
           <Link
             to="/repository"
-            className="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+            className="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
           >
             <Icon name="papers" className="h-4 w-4" />
             Full repository
@@ -103,15 +103,15 @@ function SubjectDetailView({
           <>
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold text-white">
+                <h2 className="text-xl font-semibold text-ink">
                   Available resources
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-ink-muted">
                   Approved notes and previous year papers shared for this
                   subject.
                 </p>
               </div>
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+              <span className="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
                 {data.documents.total}{' '}
                 {data.documents.total === 1 ? 'resource' : 'resources'}
               </span>

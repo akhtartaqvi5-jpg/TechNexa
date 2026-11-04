@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import AuthLoading from './AuthLoading'
 import { useAuth } from '../hooks/useAuth'
+import { buttonClasses } from './buttonStyles'
 
 type RequireAuthProps = {
   children: ReactNode
@@ -13,22 +14,26 @@ function AccessDenied() {
   return (
     <section className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:px-8">
       <div
-        className="rounded-2xl border border-rose-400/30 bg-rose-400/10 px-6 py-10 text-center"
+        className="rounded-2xl border border-danger/30 bg-danger-soft px-6 py-10 text-center"
         role="alert"
       >
-        <p className="text-xs font-semibold tracking-[0.2em] text-rose-300 uppercase">
+        <p className="text-xs font-semibold tracking-[0.16em] text-danger uppercase">
           Access denied
         </p>
-        <h1 className="mt-3 text-2xl font-semibold text-white">
+        <h1 className="mt-3 text-2xl font-semibold text-ink">
           Administrator access is required
         </h1>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-rose-100/80">
-          Student accounts cannot open moderation tools. The backend enforces
-          this role check independently of the interface.
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-ink-muted">
+          Student accounts cannot open moderation tools. If you think this is a
+          mistake, contact the administrator who manages your account.
         </p>
         <Link
           to="/"
-          className="mt-6 inline-flex rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+          className={buttonClasses({
+            variant: 'secondary',
+            size: 'md',
+            className: 'mt-6',
+          })}
         >
           Back to home
         </Link>

@@ -1,32 +1,5 @@
 /*
- * App-level decorative styles.
- * Layout, spacing, and colors are handled with Tailwind utilities in components.
+ * App-level styles are intentionally minimal.
+ * Layout, spacing, colour, and typography are handled by Tailwind utilities and
+ * the design tokens declared in index.css.
  */
-
-.hero-grid {
-  background-image:
-    linear-gradient(to right, rgb(148 163 184 / 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.07) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(
-    ellipse 80% 60% at 50% 0%,
-    black 40%,
-    transparent 100%
-  );
-}
-
-.hero-glow {
-  background: radial-gradient(
-    circle at 50% 0%,
-    rgb(99 102 241 / 0.28),
-    transparent 62%
-  );
-}
-
-.card-glow {
-  background: radial-gradient(
-    circle at 50% 0%,
-    rgb(34 211 238 / 0.12),
-    transparent 70%
-  );
-}

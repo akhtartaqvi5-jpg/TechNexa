@@ -46,11 +46,11 @@ export default function FormField({
     <div>
       <label
         htmlFor={id}
-        className="mb-1.5 block text-sm font-medium text-slate-200"
+        className="mb-1.5 block text-sm font-medium text-ink"
       >
         {label}
         {required && (
-          <span className="ml-1 text-cyan-400" aria-hidden="true">
+          <span className="ml-1 text-danger" aria-hidden="true">
             *
           </span>
         )}
@@ -70,12 +70,12 @@ export default function FormField({
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className={`w-full rounded-lg border bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`min-h-11 w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle transition-colors disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle ${
             rightElement ? 'pr-12' : ''
           } ${
             error
-              ? 'border-rose-400/60 focus:border-rose-300 focus:ring-2 focus:ring-rose-400/20'
-              : 'border-white/15 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20'
+              ? 'border-danger focus:border-danger focus:ring-2 focus:ring-danger/20'
+              : 'border-border-strong focus:border-brand focus:ring-2 focus:ring-brand/20'
           }`}
         />
         {rightElement && (
@@ -86,13 +86,13 @@ export default function FormField({
       </div>
 
       {hint && !error && (
-        <p id={hintId} className="mt-1.5 text-xs leading-5 text-slate-500">
+        <p id={hintId} className="mt-1.5 text-xs leading-5 text-ink-muted">
           {hint}
         </p>
       )}
 
       {error && (
-        <p id={errorId} className="mt-1.5 text-xs leading-5 text-rose-300">
+        <p id={errorId} className="mt-1.5 text-xs leading-5 font-medium text-danger">
           {error}
         </p>
       )}

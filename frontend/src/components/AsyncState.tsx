@@ -2,16 +2,17 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icons'
 import type { IconName } from './Icons'
+import { buttonClasses } from './buttonStyles'
 
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   return (
     <div
-      className="flex items-center justify-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-16 text-sm text-slate-300"
+      className="flex items-center justify-center gap-3 rounded-2xl border border-border bg-surface px-6 py-16 text-sm text-ink-muted shadow-card"
       role="status"
       aria-live="polite"
     >
       <span
-        className="h-5 w-5 animate-spin rounded-full border-2 border-cyan-400/30 border-t-cyan-400"
+        className="h-5 w-5 animate-spin rounded-full border-2 border-brand/25 border-t-brand"
         aria-hidden="true"
       />
       {label}
@@ -34,13 +35,16 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div
-      className="rounded-2xl border border-rose-400/30 bg-rose-400/10 px-6 py-10 text-center"
+      className="rounded-2xl border border-danger/30 bg-danger-soft px-6 py-10 text-center"
       role="alert"
     >
-      <p className="text-base font-semibold text-rose-100">
+      <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-surface text-danger">
+        <Icon name="alert" className="h-5 w-5" />
+      </span>
+      <p className="mt-4 text-base font-semibold text-ink">
         We could not load this page
       </p>
-      <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-rose-200/80">
+      <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-ink-muted">
         {message}
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -48,7 +52,7 @@ export function ErrorState({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-2 rounded-lg bg-rose-100 px-4 py-2 text-sm font-semibold text-rose-950 transition-colors hover:bg-white"
+            className={buttonClasses({ variant: 'primary' })}
           >
             <Icon name="refresh" className="h-4 w-4" />
             Try again
@@ -56,7 +60,7 @@ export function ErrorState({
         )}
         <Link
           to={backTo}
-          className="rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+          className={buttonClasses({ variant: 'secondary' })}
         >
           {backLabel}
         </Link>
@@ -79,12 +83,12 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-14 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-slate-900 text-cyan-300">
+    <div className="rounded-2xl border border-dashed border-border-strong bg-surface/70 px-6 py-14 text-center">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-brand/20 bg-brand-soft text-brand-strong">
         <Icon name={icon} className="h-5 w-5" />
       </span>
-      <h2 className="mt-4 text-base font-semibold text-white">{title}</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
+      <h2 className="mt-4 text-base font-semibold text-ink">{title}</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
         {description}
       </p>
       {action && <div className="mt-6">{action}</div>}

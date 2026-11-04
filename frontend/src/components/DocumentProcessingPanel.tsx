@@ -24,15 +24,15 @@ const pageStatusConfig: Record<
 > = {
   completed: {
     label: 'Readable',
-    className: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
+    className: 'border-success/30 bg-success-soft text-success',
   },
   needs_review: {
     label: 'Needs review',
-    className: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
+    className: 'border-warning/30 bg-warning-soft text-warning-ink',
   },
   failed: {
     label: 'Failed',
-    className: 'border-rose-400/30 bg-rose-400/10 text-rose-200',
+    className: 'border-danger/30 bg-danger-soft text-danger',
   },
 }
 
@@ -52,18 +52,18 @@ function PageCard({ page }: { page: ExtractedPage }) {
     page.confidence !== null && page.processing_status === 'needs_review'
 
   return (
-    <article className="rounded-xl border border-white/10 bg-slate-950/40 p-4">
+    <article className="rounded-xl border border-border bg-surface-muted p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold text-white">Page {page.page_number}</h3>
-        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300">
+        <h3 className="text-sm font-semibold text-ink">Page {page.page_number}</h3>
+        <span className="rounded-full border border-border bg-surface-muted px-2.5 py-1 text-[11px] text-ink-muted">
           {methodLabel(page)}
         </span>
         {page.confidence !== null && (
           <span
             className={`rounded-full border px-2.5 py-1 text-[11px] ${
               lowConfidence
-                ? 'border-amber-400/30 bg-amber-400/10 text-amber-200'
-                : 'border-white/10 bg-white/5 text-slate-300'
+                ? 'border-warning/30 bg-warning-soft text-warning-ink'
+                : 'border-border bg-surface-muted text-ink-muted'
             }`}
           >
             {Math.round(page.confidence)}% confidence
@@ -80,8 +80,8 @@ function PageCard({ page }: { page: ExtractedPage }) {
         <p
           className={`mt-2 rounded-lg border px-3 py-2 text-xs ${
             page.processing_status === 'failed'
-              ? 'border-rose-400/20 bg-rose-400/[0.06] text-rose-100/80'
-              : 'border-amber-400/20 bg-amber-400/[0.06] text-amber-100/80'
+              ? 'border-danger/30 bg-danger-soft text-ink-muted'
+              : 'border-warning/30 bg-warning-soft text-ink-muted'
           }`}
         >
           {page.error_message}
@@ -89,11 +89,11 @@ function PageCard({ page }: { page: ExtractedPage }) {
       )}
 
       {page.extracted_text ? (
-        <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-white/5 bg-slate-950/60 px-3.5 py-3 font-sans text-sm leading-6 text-slate-200">
+        <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-surface-muted px-3.5 py-3 font-sans text-sm leading-6 text-ink">
           {page.extracted_text}
         </pre>
       ) : (
-        <p className="mt-3 rounded-lg border border-white/5 bg-slate-950/60 px-3.5 py-3 text-sm text-slate-400">
+        <p className="mt-3 rounded-lg border border-border bg-surface-muted px-3.5 py-3 text-sm text-ink-muted">
           No readable text was extracted from this page.
         </p>
       )}
@@ -179,15 +179,15 @@ export default function DocumentProcessingPanel({
 
   return (
     <section
-      className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+      className="rounded-2xl border border-border bg-surface p-5 shadow-card"
       aria-labelledby="processing-heading"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="processing-heading" className="text-sm font-semibold text-white">
+          <h2 id="processing-heading" className="text-sm font-semibold text-ink">
             Text extraction
           </h2>
-          <p className="mt-1 text-xs leading-5 text-slate-400">
+          <p className="mt-1 text-xs leading-5 text-ink-muted">
             Page-level text is generated locally with PyMuPDF and Tesseract OCR.
             Extracted text is visible only to the owner and administrators.
           </p>
@@ -199,7 +199,7 @@ export default function DocumentProcessingPanel({
               type="button"
               onClick={runReprocess}
               disabled={reprocessing || status?.processing_status === 'processing'}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Icon name="refresh" className="h-3.5 w-3.5" />
               {reprocessing ? 'Queuing…' : 'Reprocess text'}
@@ -210,7 +210,7 @@ export default function DocumentProcessingPanel({
 
       {actionError && (
         <p
-          className="mt-3 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-xs text-rose-200"
+          className="mt-3 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger"
           role="alert"
         >
           {actionError}
@@ -218,18 +218,18 @@ export default function DocumentProcessingPanel({
       )}
 
       {loading && !data && (
-        <p className="mt-4 text-sm text-slate-400" role="status">
+        <p className="mt-4 text-sm text-ink-muted" role="status">
           Loading extraction details…
         </p>
       )}
 
       {error && !data && (
-        <div className="mt-4 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3.5 py-3 text-sm text-rose-200">
+        <div className="mt-4 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger">
           <p role="alert">{error}</p>
           <button
             type="button"
             onClick={reload}
-            className="mt-2 text-xs font-semibold text-rose-100 underline decoration-rose-300/50 underline-offset-2"
+            className="mt-2 text-xs font-semibold text-ink underline decoration-danger/50 underline-offset-2"
           >
             Try again
           </button>
@@ -238,55 +238,55 @@ export default function DocumentProcessingPanel({
 
       {status && (
         <>
-          <div className="mt-4 grid gap-2 text-xs text-slate-400 sm:grid-cols-2 lg:grid-cols-4">
-            <p className="rounded-lg border border-white/5 bg-slate-950/40 px-3 py-2">
-              <span className="block text-[11px] text-slate-500">Pages</span>
-              <span className="mt-0.5 block text-sm font-semibold text-white">
+          <div className="mt-4 grid gap-2 text-xs text-ink-muted sm:grid-cols-2 lg:grid-cols-4">
+            <p className="rounded-lg border border-border bg-surface-muted px-3 py-2">
+              <span className="block text-[11px] text-ink-muted">Pages</span>
+              <span className="mt-0.5 block text-sm font-semibold text-ink">
                 {status.page_count ?? status.pages_total}
               </span>
             </p>
-            <p className="rounded-lg border border-white/5 bg-slate-950/40 px-3 py-2">
-              <span className="block text-[11px] text-slate-500">Readable</span>
-              <span className="mt-0.5 block text-sm font-semibold text-emerald-200">
+            <p className="rounded-lg border border-border bg-surface-muted px-3 py-2">
+              <span className="block text-[11px] text-ink-muted">Readable</span>
+              <span className="mt-0.5 block text-sm font-semibold text-success">
                 {status.pages_completed}
               </span>
             </p>
-            <p className="rounded-lg border border-white/5 bg-slate-950/40 px-3 py-2">
-              <span className="block text-[11px] text-slate-500">Needs review</span>
-              <span className="mt-0.5 block text-sm font-semibold text-amber-200">
+            <p className="rounded-lg border border-border bg-surface-muted px-3 py-2">
+              <span className="block text-[11px] text-ink-muted">Needs review</span>
+              <span className="mt-0.5 block text-sm font-semibold text-warning-ink">
                 {status.pages_needs_review}
               </span>
             </p>
-            <p className="rounded-lg border border-white/5 bg-slate-950/40 px-3 py-2">
-              <span className="block text-[11px] text-slate-500">Failed pages</span>
-              <span className="mt-0.5 block text-sm font-semibold text-rose-200">
+            <p className="rounded-lg border border-border bg-surface-muted px-3 py-2">
+              <span className="block text-[11px] text-ink-muted">Failed pages</span>
+              <span className="mt-0.5 block text-sm font-semibold text-danger">
                 {status.pages_failed}
               </span>
             </p>
           </div>
 
           {status.processing_status === 'pending' && (
-            <p className="mt-3 text-sm text-amber-100/80" role="status">
+            <p className="mt-3 text-sm text-ink-muted" role="status">
               This document is queued for text extraction. This page refreshes
               automatically while processing runs.
             </p>
           )}
           {status.processing_status === 'processing' && (
-            <p className="mt-3 flex items-center gap-2 text-sm text-cyan-100/80" role="status">
+            <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted" role="status">
               <span
-                className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-cyan-300/30 border-t-cyan-300"
+                className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand/25 border-t-brand"
                 aria-hidden="true"
               />
               Extracting page text and running OCR where needed…
             </p>
           )}
           {status.processing_status === 'failed' && status.processing_error && (
-            <p className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-3.5 py-2.5 text-sm text-rose-100/80">
+            <p className="mt-3 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-ink-muted">
               {status.processing_error}
             </p>
           )}
           {status.processing_status === 'completed' && (
-            <p className="mt-3 text-sm text-emerald-100/80">
+            <p className="mt-3 text-sm text-ink-muted">
               Extraction finished on {status.pages_total} page
               {status.pages_total === 1 ? '' : 's'}.
               {status.pages_needs_review > 0
@@ -295,7 +295,7 @@ export default function DocumentProcessingPanel({
             </p>
           )}
           {!status.ocr_available && (
-            <p className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] px-3.5 py-2.5 text-xs text-amber-100/80">
+            <p className="mt-3 rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-xs text-ink-muted">
               Tesseract OCR is not available on this server. Typed PDF text can
               still be extracted, but scanned pages and images cannot be read.
             </p>
@@ -306,10 +306,10 @@ export default function DocumentProcessingPanel({
       {pages && pages.items.length > 0 && (
         <div className="mt-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-slate-300 uppercase">
+            <h3 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
               Extracted pages
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-ink-muted">
               {totalPageCount} page{totalPageCount === 1 ? '' : 's'}
             </p>
           </div>
@@ -326,18 +326,18 @@ export default function DocumentProcessingPanel({
                 type="button"
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
                 disabled={page <= 1}
-                className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-border-strong bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-ink-muted">
                 Page {page} of {lastPage}
               </span>
               <button
                 type="button"
                 onClick={() => setPage((value) => Math.min(lastPage, value + 1))}
                 disabled={page >= lastPage}
-                className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg border border-border-strong bg-surface-muted px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -349,7 +349,7 @@ export default function DocumentProcessingPanel({
       {status &&
         status.processing_status === 'completed' &&
         (pages?.items.length ?? 0) === 0 && (
-          <p className="mt-4 text-sm text-slate-400">
+          <p className="mt-4 text-sm text-ink-muted">
             No page text is available for this document.
           </p>
         )}

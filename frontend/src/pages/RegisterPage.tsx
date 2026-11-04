@@ -125,7 +125,7 @@ export default function RegisterPage() {
           <Link
             to="/login"
             state={{ from: state?.from, reason: state?.reason }}
-            className="font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+            className="font-semibold text-brand-strong transition-colors hover:text-brand-strong"
           >
             Sign in
           </Link>
@@ -134,7 +134,7 @@ export default function RegisterPage() {
     >
       {formError && (
         <div
-          className="mb-5 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3.5 py-3 text-sm text-rose-200"
+          className="mb-5 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
           role="alert"
         >
           {formError}
@@ -226,12 +226,12 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-70"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-70"
         >
           {submitting ? (
             <>
               <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950/30 border-t-slate-950"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
                 aria-hidden="true"
               />
               Creating account…
@@ -242,7 +242,7 @@ export default function RegisterPage() {
         </button>
       </form>
 
-      <p className="mt-5 text-xs leading-5 text-slate-500">
+      <p className="mt-5 text-xs leading-5 text-ink-muted">
         Student accounts are created automatically. Admin access is provisioned
         separately and is never available through this form.
       </p>

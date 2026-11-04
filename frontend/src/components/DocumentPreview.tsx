@@ -66,12 +66,12 @@ export default function DocumentPreview({
   if (state.loading) {
     return (
       <div
-        className="flex min-h-64 items-center justify-center gap-3 rounded-xl border border-white/10 bg-slate-950/60 px-6 py-12 text-sm text-slate-300"
+        className="flex min-h-64 items-center justify-center gap-3 rounded-xl border border-border bg-surface-muted px-6 py-12 text-sm text-ink-muted"
         role="status"
         aria-live="polite"
       >
         <span
-          className="h-4 w-4 animate-spin rounded-full border-2 border-cyan-400/30 border-t-cyan-400"
+          className="h-4 w-4 animate-spin rounded-full border-2 border-brand/25 border-t-brand"
           aria-hidden="true"
         />
         Loading preview…
@@ -82,11 +82,11 @@ export default function DocumentPreview({
   if (state.error || !state.url) {
     return (
       <div
-        className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-5 py-8 text-center text-sm text-amber-100"
+        className="rounded-xl border border-warning/30 bg-warning-soft px-5 py-8 text-center text-sm text-warning-ink"
         role="status"
       >
         <p className="font-semibold">Preview unavailable</p>
-        <p className="mt-1 text-amber-100/80">
+        <p className="mt-1 text-ink-muted">
           {state.error ?? 'This file cannot be previewed right now.'}
         </p>
       </div>
@@ -98,14 +98,14 @@ export default function DocumentPreview({
       <iframe
         src={state.url}
         title={`Preview of ${title}`}
-        className="h-[65vh] min-h-80 w-full rounded-xl border border-white/10 bg-slate-950"
+        className="h-[65vh] min-h-80 w-full rounded-xl border border-border bg-surface"
       />
     )
   }
 
   if (mimeType === 'image/png' || mimeType === 'image/jpeg') {
     return (
-      <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3">
+      <div className="rounded-xl border border-border bg-surface-muted p-3">
         <img
           src={state.url}
           alt={`Preview of ${title}`}
@@ -116,7 +116,7 @@ export default function DocumentPreview({
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-8 text-center text-sm text-slate-300">
+    <div className="rounded-xl border border-border bg-surface px-5 py-8 text-center text-sm text-ink-muted">
       This file type cannot be previewed in the browser. Use the download
       action when it is available.
     </div>

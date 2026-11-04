@@ -40,7 +40,7 @@ type FieldErrors = {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-white/15 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 transition-colors focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
+  'w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
 
 function fileExtension(name: string): string {
   const dot = name.lastIndexOf('.')
@@ -52,7 +52,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     return null
   }
   return (
-    <p id={id} className="mt-1.5 text-xs leading-5 text-rose-300">
+    <p id={id} className="mt-1.5 text-xs leading-5 text-danger">
       {message}
     </p>
   )
@@ -249,14 +249,14 @@ export default function UploadResourcePage() {
           crumbs={[{ label: 'Home', to: '/' }, { label: 'Upload' }]}
         />
         <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-6">
-            <p className="text-xs font-semibold tracking-[0.2em] text-emerald-300 uppercase">
+          <div className="rounded-2xl border border-success/30 bg-success-soft p-6">
+            <p className="text-xs font-semibold tracking-[0.2em] text-success uppercase">
               Upload complete
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-white">
+            <h2 className="mt-2 text-xl font-semibold text-ink">
               {uploaded.title}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-emerald-100/80">
+            <p className="mt-2 text-sm leading-6 text-ink-muted">
               {isPrivate
                 ? 'This document is approved for your private library. Only you and authorized administrators can access it.'
                 : 'This shared document is pending administrator review. It will appear publicly only after approval.'}
@@ -265,21 +265,21 @@ export default function UploadResourcePage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 to={`/documents/${uploaded.id}`}
-                className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
+                className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand"
               >
                 View document details
                 <Icon name="chevronRight" className="h-4 w-4" />
               </Link>
               <Link
                 to={isPrivate ? '/my-library' : '/my-contributions'}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
               >
                 {isPrivate ? 'Open private library' : 'View my contributions'}
               </Link>
               <button
                 type="button"
                 onClick={resetForm}
-                className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+                className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
               >
                 Upload another
               </button>
@@ -304,16 +304,16 @@ export default function UploadResourcePage() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6"
+            className="rounded-2xl border border-border bg-surface p-5 sm:p-6"
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Icon name="papers" className="h-4 w-4 text-cyan-300" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <Icon name="papers" className="h-4 w-4 text-brand-strong" />
               Document details
             </div>
 
             {formError && (
               <div
-                className="mt-4 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3.5 py-3 text-sm text-rose-200"
+                className="mt-4 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
                 role="alert"
               >
                 {formError}
@@ -324,9 +324,9 @@ export default function UploadResourcePage() {
               <div>
                 <label
                   htmlFor="upload-title"
-                  className="mb-1.5 block text-sm font-medium text-slate-200"
+                  className="mb-1.5 block text-sm font-medium text-ink"
                 >
-                  Title <span className="text-cyan-400">*</span>
+                  Title <span className="text-brand-strong">*</span>
                 </label>
                 <input
                   id="upload-title"
@@ -348,9 +348,9 @@ export default function UploadResourcePage() {
                 <div>
                   <label
                     htmlFor="upload-branch"
-                    className="mb-1.5 block text-sm font-medium text-slate-200"
+                    className="mb-1.5 block text-sm font-medium text-ink"
                   >
-                    Branch <span className="text-cyan-400">*</span>
+                    Branch <span className="text-brand-strong">*</span>
                   </label>
                   <select
                     id="upload-branch"
@@ -378,9 +378,9 @@ export default function UploadResourcePage() {
                 <div>
                   <label
                     htmlFor="upload-semester"
-                    className="mb-1.5 block text-sm font-medium text-slate-200"
+                    className="mb-1.5 block text-sm font-medium text-ink"
                   >
-                    Semester <span className="text-cyan-400">*</span>
+                    Semester <span className="text-brand-strong">*</span>
                   </label>
                   <select
                     id="upload-semester"
@@ -411,9 +411,9 @@ export default function UploadResourcePage() {
                 <div>
                   <label
                     htmlFor="upload-subject"
-                    className="mb-1.5 block text-sm font-medium text-slate-200"
+                    className="mb-1.5 block text-sm font-medium text-ink"
                   >
-                    Subject <span className="text-cyan-400">*</span>
+                    Subject <span className="text-brand-strong">*</span>
                   </label>
                   <select
                     id="upload-subject"
@@ -445,9 +445,9 @@ export default function UploadResourcePage() {
                 <div>
                   <label
                     htmlFor="upload-type"
-                    className="mb-1.5 block text-sm font-medium text-slate-200"
+                    className="mb-1.5 block text-sm font-medium text-ink"
                   >
-                    Document type <span className="text-cyan-400">*</span>
+                    Document type <span className="text-brand-strong">*</span>
                   </label>
                   <select
                     id="upload-type"
@@ -469,7 +469,7 @@ export default function UploadResourcePage() {
                   <div>
                     <label
                       htmlFor="upload-exam-year"
-                      className="mb-1.5 block text-sm font-medium text-slate-200"
+                      className="mb-1.5 block text-sm font-medium text-ink"
                     >
                       Exam year
                     </label>
@@ -499,7 +499,7 @@ export default function UploadResourcePage() {
                   <div>
                     <label
                       htmlFor="upload-unit"
-                      className="mb-1.5 block text-sm font-medium text-slate-200"
+                      className="mb-1.5 block text-sm font-medium text-ink"
                     >
                       Unit
                     </label>
@@ -522,7 +522,7 @@ export default function UploadResourcePage() {
               <div>
                 <label
                   htmlFor="upload-description"
-                  className="mb-1.5 block text-sm font-medium text-slate-200"
+                  className="mb-1.5 block text-sm font-medium text-ink"
                 >
                   Description
                 </label>
@@ -548,15 +548,15 @@ export default function UploadResourcePage() {
               </div>
 
               <fieldset>
-                <legend className="mb-2 text-sm font-medium text-slate-200">
-                  Visibility <span className="text-cyan-400">*</span>
+                <legend className="mb-2 text-sm font-medium text-ink">
+                  Visibility <span className="text-brand-strong">*</span>
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label
                     className={`cursor-pointer rounded-xl border p-4 transition-colors ${
                       visibility === 'shared'
-                        ? 'border-cyan-400/50 bg-cyan-400/10'
-                        : 'border-white/10 bg-slate-950/40 hover:border-white/25'
+                        ? 'border-brand/50 bg-brand-soft'
+                        : 'border-border bg-surface-muted hover:border-border-strong'
                     }`}
                   >
                     <input
@@ -568,11 +568,11 @@ export default function UploadResourcePage() {
                       disabled={uploading}
                       className="sr-only"
                     />
-                    <span className="flex items-center gap-2 text-sm font-semibold text-white">
-                      <Icon name="branch" className="h-4 w-4 text-cyan-300" />
+                    <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <Icon name="branch" className="h-4 w-4 text-brand-strong" />
                       Shared resource
                     </span>
-                    <span className="mt-1 block text-xs leading-5 text-slate-400">
+                    <span className="mt-1 block text-xs leading-5 text-ink-muted">
                       Submitted for administrator review. Approved files appear
                       in the public repository.
                     </span>
@@ -581,8 +581,8 @@ export default function UploadResourcePage() {
                   <label
                     className={`cursor-pointer rounded-xl border p-4 transition-colors ${
                       visibility === 'private'
-                        ? 'border-emerald-400/50 bg-emerald-400/10'
-                        : 'border-white/10 bg-slate-950/40 hover:border-white/25'
+                        ? 'border-success/50 bg-success-soft'
+                        : 'border-border bg-surface-muted hover:border-border-strong'
                     }`}
                   >
                     <input
@@ -594,11 +594,11 @@ export default function UploadResourcePage() {
                       disabled={uploading}
                       className="sr-only"
                     />
-                    <span className="flex items-center gap-2 text-sm font-semibold text-white">
-                      <Icon name="book" className="h-4 w-4 text-emerald-300" />
+                    <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <Icon name="book" className="h-4 w-4 text-success" />
                       Private library
                     </span>
-                    <span className="mt-1 block text-xs leading-5 text-slate-400">
+                    <span className="mt-1 block text-xs leading-5 text-ink-muted">
                       Visible only to you and authorized administrators. Never
                       listed publicly or sent to shared moderation.
                     </span>
@@ -609,9 +609,9 @@ export default function UploadResourcePage() {
               <div>
                 <label
                   htmlFor="upload-file"
-                  className="mb-1.5 block text-sm font-medium text-slate-200"
+                  className="mb-1.5 block text-sm font-medium text-ink"
                 >
-                  File <span className="text-cyan-400">*</span>
+                  File <span className="text-brand-strong">*</span>
                 </label>
                 <input
                   id="upload-file"
@@ -623,18 +623,18 @@ export default function UploadResourcePage() {
                   aria-describedby={
                     errors.file ? 'upload-file-error' : 'upload-file-hint'
                   }
-                  className="block w-full cursor-pointer rounded-lg border border-white/15 bg-slate-950/70 text-sm text-slate-300 file:mr-4 file:cursor-pointer file:border-0 file:bg-white/10 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:bg-white/15"
+                  className="block w-full cursor-pointer rounded-lg border border-border-strong bg-surface text-sm text-ink-muted file:mr-4 file:cursor-pointer file:border-0 file:bg-surface-muted file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-ink hover:file:bg-border"
                 />
                 <p
                   id="upload-file-hint"
-                  className="mt-1.5 text-xs leading-5 text-slate-500"
+                  className="mt-1.5 text-xs leading-5 text-ink-muted"
                 >
                   PDF, JPG, JPEG, or PNG. Maximum 10 MB. Files are scanned for
                   type and basic integrity before storage.
                 </p>
                 <FieldError id="upload-file-error" message={errors.file} />
                 {file && (
-                  <p className="mt-1.5 text-xs text-slate-400">
+                  <p className="mt-1.5 text-xs text-ink-muted">
                     Selected: {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
                   </p>
                 )}
@@ -642,12 +642,12 @@ export default function UploadResourcePage() {
 
               {uploading && (
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between text-xs text-slate-400">
+                  <div className="mb-1.5 flex items-center justify-between text-xs text-ink-muted">
                     <span>Uploading…</span>
                     <span>{progress}%</span>
                   </div>
                   <div
-                    className="h-2 overflow-hidden rounded-full bg-white/10"
+                    className="h-2 overflow-hidden rounded-full bg-surface-muted"
                     role="progressbar"
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -655,23 +655,23 @@ export default function UploadResourcePage() {
                     aria-label="Upload progress"
                   >
                     <div
-                      className="h-full rounded-full bg-cyan-400 transition-[width]"
+                      className="h-full rounded-full bg-brand-strong transition-[width]"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
+              <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {uploading ? (
                     <>
                       <span
-                        className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950/30 border-t-slate-950"
+                        className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
                         aria-hidden="true"
                       />
                       Uploading…
@@ -683,7 +683,7 @@ export default function UploadResourcePage() {
                     </>
                   )}
                 </button>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-ink-muted">
                   Uploading as {user?.name ?? 'your account'}
                 </span>
               </div>
@@ -691,27 +691,27 @@ export default function UploadResourcePage() {
           </form>
 
           <aside className="space-y-4">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="text-sm font-semibold text-white">
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="text-sm font-semibold text-ink">
                 What happens next?
               </h2>
-              <ol className="mt-3 space-y-3 text-sm leading-6 text-slate-400">
+              <ol className="mt-3 space-y-3 text-sm leading-6 text-ink-muted">
                 <li className="flex gap-2">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 text-[11px] font-semibold text-cyan-300">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     1
                   </span>
                   The backend validates the extension, MIME type, size, and file
                   integrity.
                 </li>
                 <li className="flex gap-2">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 text-[11px] font-semibold text-cyan-300">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     2
                   </span>
                   The file is hashed and checked for duplicates, then stored
                   under a generated name.
                 </li>
                 <li className="flex gap-2">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 text-[11px] font-semibold text-cyan-300">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     3
                   </span>
                   Shared files wait for moderation. Private files are available
@@ -729,11 +729,11 @@ export default function UploadResourcePage() {
             )}
             {options.loading && <LoadingState label="Loading catalogue…" />}
 
-            <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-5">
-              <p className="text-sm font-semibold text-amber-100">
+            <div className="rounded-2xl border border-warning/30 bg-warning-soft p-5">
+              <p className="text-sm font-semibold text-warning-ink">
                 Before you upload
               </p>
-              <p className="mt-2 text-xs leading-5 text-amber-100/70">
+              <p className="mt-2 text-xs leading-5 text-warning-ink">
                 Only upload material you have the right to share. Do not upload
                 executable files, scripts, or personal information. Removed or
                 rejected files remain visible in your contribution history with

@@ -51,7 +51,7 @@ export default function PasswordField({
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
-          className="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-cyan-300 focus-visible:text-cyan-300"
+          className="rounded-md px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-brand-strong focus-visible:text-brand-strong"
         >
           {visible ? 'Hide' : 'Show'}
         </button>
