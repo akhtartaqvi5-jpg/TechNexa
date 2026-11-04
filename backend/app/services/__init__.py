@@ -1,1 +1,1 @@
-"""Service helpers for document uploads, storage, and moderation."""
+"""Service helpers for document storage, moderation, and text extraction."""

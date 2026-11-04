@@ -15,8 +15,9 @@ if TYPE_CHECKING:
 class User(Base):
     """A TechNexa student or administrator account.
 
-    Authentication is not implemented in this phase; only the data shape
-    needed by later phases is defined here.
+    The password is stored as an Argon2id hash. Public registration always
+    creates students; the stored role is enforced by the API layer for
+    administrator-only endpoints.
     """
 
     __tablename__ = "users"

@@ -1,4 +1,5 @@
 import { apiRequest } from './http'
+import { buildQuery } from '../utils/query'
 import type {
   Branch,
   DocumentFilters,
@@ -8,21 +9,6 @@ import type {
   Subject,
   SubjectFilters,
 } from '../types/catalogue'
-
-type QueryValue = string | number | undefined | null
-
-function buildQuery(params: Record<string, QueryValue>): string {
-  const search = new URLSearchParams()
-
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== '') {
-      search.set(key, String(value))
-    }
-  }
-
-  const query = search.toString()
-  return query ? `?${query}` : ''
-}
 
 export function fetchBranches(signal?: AbortSignal): Promise<Branch[]> {
   return apiRequest<Branch[]>('/api/branches', { signal })

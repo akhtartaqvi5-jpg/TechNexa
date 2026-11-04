@@ -84,18 +84,25 @@ const roadmap = [
     status: 'Complete',
   },
   {
-    phase: 'Phase 4B',
+    phase: 'Phase 4B–4C',
     title: 'Uploads and moderation',
     description:
-      'Document uploads, review workflows, and file delivery for approved resources.',
-    status: 'Next',
+      'Secure uploads, admin review, public viewing, protected downloads, private libraries, and the moderation dashboard.',
+    status: 'Complete',
   },
   {
-    phase: 'Phase 5',
+    phase: 'Phase 5A',
+    title: 'Text extraction and OCR',
+    description:
+      'Local PyMuPDF extraction, Tesseract OCR for scans, page-level storage, and owner/admin processing tools.',
+    status: 'Complete',
+  },
+  {
+    phase: 'Phase 5B',
     title: 'Search and insights',
     description:
-      'Smart search, OCR, frequently asked analysis, and grounded answer retrieval.',
-    status: 'Planned',
+      'Smart search over extracted text, frequently asked analysis, and grounded answer retrieval.',
+    status: 'Next',
   },
 ]
 
@@ -144,8 +151,8 @@ export default function HomePage() {
             <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
               TechNexa brings previous year question papers, study notes, and a
               structured academic catalogue into one focused workspace. Browse
-              branches, semesters, and subjects right now, then create a
-              student account for secure access.
+              approved resources, then create a student account to upload
+              material, keep a private library, and download protected files.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -195,7 +202,7 @@ export default function HomePage() {
                     Preparation workspace
                   </p>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    A preview of planned modules
+                    A preview of live and planned modules
                   </p>
                 </div>
                 <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[11px] font-medium text-cyan-300">
@@ -224,9 +231,9 @@ export default function HomePage() {
               <BackendStatus />
 
               <p className="mt-3 text-[11px] leading-5 text-slate-400">
-                The catalogue is live in Phase 4A: browse branches, semesters,
-                subjects, and approved repository metadata. Uploads and
-                moderation arrive in Phase 4B.
+                Through Phase 5A, the catalogue, secure uploads, moderation,
+                protected downloads, and local text extraction are live.
+                Search and insights arrive in Phase 5B.
               </p>
             </div>
           </div>
@@ -327,10 +334,10 @@ export default function HomePage() {
             </p>
             <p className="mt-4 text-base leading-7 text-slate-400">
               The long-term goal is simple: ask a question, get a grounded
-              answer, and see exactly where it came from. Phase 4A adds a
-              browsable academic catalogue and safe public repository metadata
-              on top of the authentication foundation that later upload,
-              moderation, and search features will build on.
+              answer, and see exactly where it came from. Phases 1–5A deliver
+              the frontend, API, authentication, academic catalogue, secure
+              uploads and moderation, and local page-level text extraction
+              that later search and insight features will build on.
             </p>
           </div>
 
@@ -349,6 +356,11 @@ export default function HomePage() {
                 'Academic catalogue for branches, semesters, and subjects',
                 'Public repository metadata for approved, shared documents',
                 'Admin-only catalogue management APIs',
+                'Secure PDF, JPG, and PNG uploads with duplicate detection',
+                'Admin moderation with preserved history',
+                'Public viewing and login-protected downloads',
+                'Owner-only private library and contribution tracking',
+                'Local PDF text extraction and Tesseract OCR',
                 'Responsive homepage with a live API status check',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
@@ -363,9 +375,9 @@ export default function HomePage() {
               ))}
             </ul>
             <p className="mt-5 border-t border-white/10 pt-4 text-xs leading-5 text-slate-400">
-              Physical uploads, downloads, the PDF viewer, OCR, search,
-              analytics, and the admin dashboard are intentionally not part of
-              this phase.
+              Smart search, handwriting recognition, question-frequency
+              analysis, answer retrieval, and deployment are intentionally not
+              part of Phase 5A.
             </p>
           </div>
         </div>

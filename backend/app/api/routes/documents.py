@@ -26,7 +26,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_optional_user
-from app.api.document_serializers import document_query, to_owner, to_public
+from app.api.document_serializers import (
+    document_query,
+    public_document_query,
+    to_owner,
+    to_public,
+)
 from app.core.config import settings
 from app.database.connection import get_db
 from app.models import Document, DocumentPage, Subject, User
@@ -289,7 +294,7 @@ def list_documents(
         conditions.append(Subject.semester_id == semester_id)
 
     count_query = select(func.count(Document.id))
-    list_query = document_query()
+    list_query = public_document_query()
 
     if needs_subject_join:
         count_query = count_query.join(Document.subject)
@@ -606,7 +611,7 @@ def get_document(
     db: Session = Depends(get_db),
 ) -> DocumentPublic:
     document = db.scalar(
-        document_query().where(
+        public_document_query().where(
             Document.id == document_id,
             *_public_document_filters(),
         )

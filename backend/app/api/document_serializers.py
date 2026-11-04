@@ -15,6 +15,14 @@ from app.schemas.documents import (
 )
 
 
+def public_document_query() -> Select:
+    """A document query with only the relationships used by public output."""
+    return select(Document).options(
+        joinedload(Document.subject).joinedload(Subject.branch),
+        joinedload(Document.subject).joinedload(Subject.semester),
+    )
+
+
 def document_query() -> Select:
     """A document query with every relationship needed by a serializer."""
     return select(Document).options(

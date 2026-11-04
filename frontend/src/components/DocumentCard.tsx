@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from './Icons'
 import type { IconName } from './Icons'
 import type { DocumentType, RepositoryDocument } from '../types/catalogue'
+import { formatDate } from '../utils/documentFormat'
 
 const typeConfig: Record<
   DocumentType,
@@ -32,18 +33,6 @@ const typeConfig: Record<
     icon: 'book',
     className: 'border-indigo-400/30 bg-indigo-400/10 text-indigo-300',
   },
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return 'Unknown date'
-  }
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
 }
 
 export default function DocumentCard({
