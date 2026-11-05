@@ -245,7 +245,11 @@ export default function UploadResourcePage() {
         <PageHeader
           eyebrow="Upload"
           title={isPrivate ? 'Saved to your private library' : 'Submitted for review'}
-          description="Your file is stored privately and served only through authorized TechNexa endpoints."
+          description={
+            isPrivate
+              ? 'Your file is saved in your private library. Only you can open it.'
+              : 'Your file has been submitted for review.'
+          }
           crumbs={[{ label: 'Home', to: '/' }, { label: 'Upload' }]}
         />
         <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
@@ -700,22 +704,20 @@ export default function UploadResourcePage() {
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     1
                   </span>
-                  The backend validates the extension, MIME type, size, and file
-                  integrity.
+                  We check that the file type and size are supported.
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     2
                   </span>
-                  The file is hashed and checked for duplicates, then stored
-                  under a generated name.
+                  Shared uploads go to an administrator for review.
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     3
                   </span>
-                  Shared files wait for moderation. Private files are available
-                  immediately in your library.
+                  Approved shared files appear in the repository. Private files
+                  stay in your library.
                 </li>
               </ol>
             </div>

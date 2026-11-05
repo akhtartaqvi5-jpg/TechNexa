@@ -314,8 +314,8 @@ export default function DocumentDetailPage() {
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="text-sm font-semibold text-ink">Safety</h2>
               <p className="mt-2 text-xs leading-5 text-ink-muted">
-                Files are served only through authorized backend endpoints.
-                Internal storage paths are never exposed.
+                Files are checked during upload, and only approved shared
+                documents appear in the public repository.
               </p>
               <Link
                 to="/upload"

@@ -41,7 +41,7 @@ function methodLabel(page: ExtractedPage): string {
     return 'Typed PDF text'
   }
   if (page.extraction_method === 'ocr') {
-    return 'OCR'
+    return 'Scanned text'
   }
   return 'Not extracted'
 }
@@ -66,7 +66,7 @@ function PageCard({ page }: { page: ExtractedPage }) {
                 : 'border-border bg-surface-muted text-ink-muted'
             }`}
           >
-            {Math.round(page.confidence)}% confidence
+            {Math.round(page.confidence)}% text clarity
           </span>
         )}
         <span
@@ -188,8 +188,8 @@ export default function DocumentProcessingPanel({
             Text extraction
           </h2>
           <p className="mt-1 text-xs leading-5 text-ink-muted">
-            Page-level text is generated locally with PyMuPDF and Tesseract OCR.
-            Extracted text is visible only to the owner and administrators.
+            Text is extracted from each page, including scanned pages where
+            possible. Only you and administrators can see the extracted text.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -277,7 +277,7 @@ export default function DocumentProcessingPanel({
                 className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand/25 border-t-brand"
                 aria-hidden="true"
               />
-              Extracting page text and running OCR where needed…
+              Reading the pages and extracting text…
             </p>
           )}
           {status.processing_status === 'failed' && status.processing_error && (
@@ -290,13 +290,13 @@ export default function DocumentProcessingPanel({
               Extraction finished on {status.pages_total} page
               {status.pages_total === 1 ? '' : 's'}.
               {status.pages_needs_review > 0
-                ? ' Some pages need review because OCR confidence was low or no text was recognized.'
+                ? ' Some pages need review because the text was unclear or could not be read.'
                 : ''}
             </p>
           )}
           {!status.ocr_available && (
             <p className="mt-3 rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-2.5 text-xs text-ink-muted">
-              Tesseract OCR is not available on this server. Typed PDF text can
+              Text recognition is not available right now. Typed PDF text can
               still be extracted, but scanned pages and images cannot be read.
             </p>
           )}

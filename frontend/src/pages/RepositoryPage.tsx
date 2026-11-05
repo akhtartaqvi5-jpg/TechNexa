@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
 import DocumentCard from '../components/DocumentCard'
 import { Icon } from '../components/Icons'
@@ -23,6 +23,17 @@ import type {
 } from '../types/catalogue'
 
 const PAGE_SIZE = 12
+const DOCUMENT_TYPES: DocumentType[] = [
+  'pyq',
+  'notes',
+  'assignment',
+  'other',
+  'reference',
+]
+
+function isDocumentType(value: string | null): value is DocumentType {
+  return value !== null && (DOCUMENT_TYPES as string[]).includes(value)
+}
 
 type RepositoryFilters = {
   branchId: number
@@ -138,14 +149,28 @@ function RepositoryResults({
 }
 
 export default function RepositoryPage() {
-  const [branchId, setBranchId] = useState('')
-  const [semesterId, setSemesterId] = useState('')
-  const [subjectId, setSubjectId] = useState('')
-  const [documentType, setDocumentType] = useState<DocumentType | ''>('')
-  const [examYearInput, setExamYearInput] = useState('')
-  const [examYear, setExamYear] = useState('')
-  const [searchInput, setSearchInput] = useState('')
-  const [q, setQ] = useState('')
+  const [searchParams] = useSearchParams()
+  const initialQuery = searchParams.get('q') ?? ''
+  const initialType = searchParams.get('document_type')
+
+  const [branchId, setBranchId] = useState(
+    searchParams.get('branch_id') ?? '',
+  )
+  const [semesterId, setSemesterId] = useState(
+    searchParams.get('semester_id') ?? '',
+  )
+  const [subjectId, setSubjectId] = useState(
+    searchParams.get('subject_id') ?? '',
+  )
+  const [documentType, setDocumentType] = useState<DocumentType | ''>(
+    isDocumentType(initialType) ? initialType : '',
+  )
+  const [examYearInput, setExamYearInput] = useState(
+    searchParams.get('exam_year') ?? '',
+  )
+  const [examYear, setExamYear] = useState(searchParams.get('exam_year') ?? '')
+  const [searchInput, setSearchInput] = useState(initialQuery)
+  const [q, setQ] = useState(initialQuery)
   const [page, setPage] = useState(1)
 
   const options = useApiQuery<FilterOptions>(

@@ -1,377 +1,442 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import BackendStatus from '../components/BackendStatus'
-import FeatureCard from '../components/FeatureCard'
+import BranchQuickStart from '../components/home/BranchQuickStart'
+import HomeSearchResults from '../components/home/HomeSearchResults'
 import { Icon } from '../components/Icons'
 import type { IconName } from '../components/Icons'
+import SearchField from '../components/SearchField'
+import { buttonClasses } from '../components/buttonStyles'
+import { useAuth } from '../hooks/useAuth'
 
-const features: {
+type ResourceCard = {
+  to: string
   icon: IconName
   title: string
   description: string
-  tag: string
+  tone: 'accent' | 'brand' | 'info' | 'plum'
+}
+
+const resourceCards: ResourceCard[] = [
+  {
+    to: '/repository?document_type=pyq',
+    icon: 'papers',
+    title: 'Previous-year papers',
+    description:
+      'Practise with question papers organised by branch, semester and subject, with exam years clearly labelled.',
+    tone: 'accent',
+  },
+  {
+    to: '/repository?document_type=notes',
+    icon: 'notes',
+    title: 'Study notes',
+    description:
+      'Find notes, reference sheets and assignments shared by students who have already studied the subject.',
+    tone: 'brand',
+  },
+  {
+    to: '/branches',
+    icon: 'branch',
+    title: 'Browse by subject',
+    description:
+      'Start from your branch and semester to see the subjects in your course and the material attached to each one.',
+    tone: 'info',
+  },
+  {
+    to: '/repository',
+    icon: 'bookOpen',
+    title: 'The whole repository',
+    description:
+      'See every approved resource in one place, then narrow the list by branch, semester, type or exam year.',
+    tone: 'plum',
+  },
+]
+
+const toneStyles: Record<ResourceCard['tone'], string> = {
+  accent: 'border-accent/30 bg-accent-soft text-accent-ink',
+  brand: 'border-brand/20 bg-brand-soft text-brand-strong',
+  info: 'border-info/25 bg-info-soft text-info',
+  plum: 'border-plum/25 bg-plum-soft text-plum',
+}
+
+const steps: {
+  title: string
+  description: string
+  to: string
+  action: string
 }[] = [
   {
-    icon: 'papers',
-    title: 'Previous Year Papers',
+    title: 'Find your subject',
     description:
-      'Find PYQs organized by branch, semester, and subject so you always know what to practice next.',
-    tag: 'Library',
+      'Browse the catalogue by branch and semester, or search for a subject name or code such as CS301.',
+    to: '/branches',
+    action: 'Browse the catalogue',
   },
   {
-    icon: 'notes',
-    title: 'Study Notes Repository',
+    title: 'Prepare with real material',
     description:
-      'A single home for curated notes, reference material, and concise revision sheets.',
-    tag: 'Library',
+      'Open previous-year papers and notes, then download what you need with a free student account.',
+    to: '/repository',
+    action: 'Open the repository',
   },
   {
-    icon: 'search',
-    title: 'Smart Document Search',
+    title: 'Share what helped you',
     description:
-      'Search across papers and notes to jump straight to the topic, question, or formula you need.',
-    tag: 'Search',
+      'Upload your own notes or question papers. Shared files are reviewed before they appear publicly.',
+    to: '/upload',
+    action: 'Share a resource',
   },
-  {
-    icon: 'scan',
-    title: 'Handwritten Notes Recognition',
-    description:
-      'Turn scanned and handwritten English notes into clean, searchable text for later study.',
-    tag: 'Recognition',
-  },
-  {
-    icon: 'analysis',
-    title: 'Frequently Asked Analysis',
-    description:
-      'Spot repeated questions and high-weight topics so revision time goes where it matters most.',
-    tag: 'Insights',
-  },
-  {
-    icon: 'answers',
-    title: 'Answer Retrieval',
-    description:
-      'Get answers grounded in your uploaded notes and trusted educational sources — never guesswork.',
-    tag: 'Answers',
-  },
-]
-
-const roadmap = [
-  {
-    phase: 'Phase 1',
-    title: 'Frontend foundation',
-    description:
-      'React, TypeScript, Vite, Tailwind CSS, project structure, and this homepage.',
-    status: 'Complete',
-  },
-  {
-    phase: 'Phase 2',
-    title: 'Backend API',
-    description:
-      'FastAPI, SQLAlchemy, and SQLite — health checks and the initial database schema.',
-    status: 'Complete',
-  },
-  {
-    phase: 'Phase 3',
-    title: 'Accounts and access',
-    description:
-      'Student registration, JWT sign-in, safe profiles, and role-based authorization.',
-    status: 'Complete',
-  },
-  {
-    phase: 'Phase 4A',
-    title: 'Academic catalogue',
-    description:
-      'Branches, semesters, subjects, and safe public repository metadata with admin-only catalogue management.',
-    status: 'Complete',
-  },
-  {
-    phase: 'Phase 4B–4C',
-    title: 'Uploads and moderation',
-    description:
-      'Secure uploads, admin review, public viewing, protected downloads, private libraries, and the moderation dashboard.',
-    status: 'Complete',
-  },
-  {
-    phase: 'Phase 5A',
-    title: 'Text extraction and OCR',
-    description:
-      'Local PyMuPDF extraction, Tesseract OCR for scans, page-level storage, and owner/admin processing tools.',
-    status: 'Complete',
-  },
-  {
-    phase: 'Phase 5B',
-    title: 'Search and insights',
-    description:
-      'Smart search over extracted text, frequently asked analysis, and grounded answer retrieval.',
-    status: 'Next',
-  },
-]
-
-const stack = [
-  'React',
-  'TypeScript',
-  'Vite',
-  'Tailwind CSS',
-  'FastAPI',
-  'SQLite',
-]
-
-const workspaceItems: { icon: IconName; label: string; meta: string }[] = [
-  { icon: 'papers', label: 'PYQ archive', meta: 'Branch · Semester · Subject' },
-  { icon: 'notes', label: 'Notes library', meta: 'Notes · Revision sheets' },
-  { icon: 'search', label: 'Smart search', meta: 'Every document, one query' },
-  { icon: 'answers', label: 'Answer retrieval', meta: 'Notes + trusted sources' },
 ]
 
 export default function HomePage() {
+  const { user, status } = useAuth()
+  const isAuthenticated = status === 'authenticated' && Boolean(user)
+
+  const [query, setQuery] = useState('')
+  const [search, setSearch] = useState<{ query: string; id: number } | null>(
+    null,
+  )
+  const [queryError, setQueryError] = useState<string | null>(null)
+
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const next = query.trim()
+
+    if (next.length < 2) {
+      setQueryError('Enter at least two characters to search.')
+      setSearch(null)
+      return
+    }
+
+    setQueryError(null)
+    setSearch({ query: next, id: Date.now() })
+  }
+
+  const handleClear = () => {
+    setQuery('')
+    setQueryError(null)
+    setSearch(null)
+  }
+
   return (
     <>
-      {/* Hero */}
       <section className="relative isolate overflow-hidden border-b border-border">
-        <div className="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-28">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:px-8 lg:py-24">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-medium text-ink-muted">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" />
-              Engineering students&apos; learning platform
-            </span>
+            <p className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand-soft px-3 py-1 text-xs font-medium text-brand-strong">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-brand-strong"
+                aria-hidden="true"
+              />
+              For engineering students
+            </p>
 
-            <h1 className="mt-6 text-5xl font-semibold tracking-tight text-ink sm:text-6xl lg:text-7xl">
-              Tech
-              <span className="text-brand-strong">
-                Nexa
-              </span>
+            <h1 className="mt-5 max-w-2xl font-serif text-4xl leading-[1.08] font-semibold tracking-tight text-ink sm:text-5xl lg:text-6xl">
+              Your engineering journey,{' '}
+              <span className="text-brand-strong">better prepared.</span>
             </h1>
 
-            <p className="mt-4 text-xl font-medium text-ink sm:text-2xl">
-              Smarter Preparation. Stronger Engineering.
+            <p className="mt-5 max-w-xl text-base leading-7 text-ink-muted sm:text-lg">
+              Find previous-year papers, study notes and academic resources
+              shared by engineering students &mdash; organised by branch,
+              semester and subject.
             </p>
 
-            <p className="mt-5 max-w-2xl text-base leading-7 text-ink-muted sm:text-lg">
-              TechNexa brings previous year question papers, study notes, and a
-              structured academic catalogue into one focused workspace. Browse
-              approved resources, then create a student account to upload
-              material, keep a private library, and download protected files.
-            </p>
+            <div className="mt-7 max-w-2xl">
+              <SearchField
+                id="home-search"
+                label="Search subjects and study resources"
+                value={query}
+                onValueChange={(value) => {
+                  setQuery(value)
+                  if (queryError) {
+                    setQueryError(null)
+                  }
+                }}
+                onSubmit={handleSearch}
+                onClear={handleClear}
+                placeholder="Search a subject, paper or topic"
+                submitLabel="Search"
+              />
+              {queryError ? (
+                <p className="mt-2 text-xs font-medium text-danger" role="alert">
+                  {queryError}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs leading-5 text-ink-muted">
+                  Searches subject names and codes, and document titles.
+                </p>
+              )}
+            </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
-                to="/branches"
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand"
+                to="/repository"
+                className={buttonClasses({ variant: 'primary', size: 'lg' })}
               >
-                Browse the catalogue
+                Browse resources
                 <Icon name="arrow" className="h-4 w-4" />
               </Link>
               <Link
-                to="/register"
-                className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
+                to="/upload"
+                className={buttonClasses({ variant: 'secondary', size: 'lg' })}
               >
-                Create your account
-              </Link>
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
-              >
-                Sign in
+                <Icon name="upload" className="h-4 w-4" />
+                Share a resource
               </Link>
             </div>
 
-            <ul className="mt-10 flex flex-wrap gap-2" aria-label="Technology stack">
-              {stack.map((item) => (
-                <li
-                  key={item}
-                  className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-ink-muted"
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <p className="mt-4 text-xs leading-5 text-ink-muted">
+              Free student accounts. Shared uploads are reviewed before they
+              appear publicly.
+            </p>
           </div>
 
-          {/* Workspace preview */}
-          <div className="relative">
-            <div className="rounded-3xl border border-border bg-surface p-6 shadow-card">
-              <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    Preparation workspace
-                  </p>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    A preview of live and planned modules
-                  </p>
-                </div>
-                <span className="rounded-full border border-brand/30 bg-brand-soft px-2.5 py-1 text-[11px] font-medium text-brand-strong">
-                  Preview
-                </span>
-              </div>
-
-              <ul className="divide-y divide-border">
-                {workspaceItems.map((item) => (
-                  <li key={item.label} className="flex items-center gap-3 py-3.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-brand-strong">
-                      <Icon name={item.icon} className="h-4.5 w-4.5" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium text-ink">
-                        {item.label}
-                      </span>
-                      <span className="block truncate text-xs text-ink-muted">
-                        {item.meta}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <BackendStatus />
-
-              <p className="mt-3 text-[11px] leading-5 text-ink-muted">
-                Through Phase 5A, the catalogue, secure uploads, moderation,
-                protected downloads, and local text extraction are live.
-                Search and insights arrive in Phase 5B.
-              </p>
-            </div>
-          </div>
+          <BranchQuickStart />
         </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="scroll-mt-20 border-b border-border">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+      {search && (
+        <HomeSearchResults key={search.id} query={search.query} />
+      )}
+
+      <section aria-labelledby="explore-heading" className="border-b border-border">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.2em] text-brand-strong uppercase">
-              Platform vision
+            <p className="text-xs font-semibold tracking-[0.18em] text-brand-strong uppercase">
+              Explore the library
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              Built for the way engineers study
+            <h2
+              id="explore-heading"
+              className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+            >
+              Find the material you need
             </h2>
             <p className="mt-4 text-base leading-7 text-ink-muted">
-              Every part of TechNexa is designed to shorten the distance between
-              a question and a reliable answer.
+              Start with a paper, a set of notes, or your own branch. Every
+              resource is organised so you spend less time searching and more
+              time studying.
             </p>
           </div>
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => (
-              <FeatureCard key={feature.title} {...feature} />
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {resourceCards.map((card) => (
+              <Link
+                key={card.title}
+                to={card.to}
+                className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-6 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/45 hover:shadow-raised focus-visible:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none"
+              >
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl border ${toneStyles[card.tone]}`}
+                  aria-hidden="true"
+                >
+                  <Icon name={card.icon} className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 text-lg font-semibold text-ink transition-colors group-hover:text-brand-strong">
+                  {card.title}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-ink-muted">
+                  {card.description}
+                </p>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-strong">
+                  Browse
+                  <Icon
+                    name="arrow"
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                  />
+                </span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Roadmap */}
-      <section id="roadmap" className="scroll-mt-20 border-b border-border">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+      <section
+        id="how-it-works"
+        aria-labelledby="how-heading"
+        className="scroll-mt-20 border-b border-border bg-surface-muted/40"
+      >
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.2em] text-brand-strong uppercase">
-              Roadmap
+            <p className="text-xs font-semibold tracking-[0.18em] text-brand-strong uppercase">
+              How TechNexa helps
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              A measured path to launch
+            <h2
+              id="how-heading"
+              className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+            >
+              From a question to the right material
             </h2>
             <p className="mt-4 text-base leading-7 text-ink-muted">
-              TechNexa is being built in clear phases so the foundation stays
-              stable as new capabilities arrive.
+              TechNexa keeps the useful part of studying together: finding the
+              right paper, reading it, and passing on what you have learned.
             </p>
           </div>
 
-          <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {roadmap.map((item) => {
-              const isComplete = item.status === 'Complete'
-
-              return (
-                <li
-                  key={item.phase}
-                  className="flex flex-col rounded-2xl border border-border bg-surface p-6"
+          <ol className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {steps.map((step, index) => (
+              <li
+                key={step.title}
+                className="flex h-full flex-col rounded-2xl border border-border bg-surface p-6 shadow-card"
+              >
+                <span
+                  className="font-serif text-3xl font-semibold text-brand/80"
+                  aria-hidden="true"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-semibold tracking-[0.18em] text-ink-muted uppercase">
-                      {item.phase}
-                    </span>
-                    <span
-                      className={
-                        isComplete
-                          ? 'rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-[11px] font-medium text-success'
-                          : 'rounded-full border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-ink-muted'
-                      }
-                    >
-                      {item.status}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 text-base font-semibold text-ink">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-muted">
-                    {item.description}
-                  </p>
-                </li>
-              )
-            })}
+                  0{index + 1}
+                </span>
+                <h3 className="mt-3 text-lg font-semibold text-ink">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-ink-muted">
+                  {step.description}
+                </p>
+                <Link
+                  to={step.to}
+                  className="group mt-5 inline-flex items-center gap-1.5 self-start rounded text-sm font-semibold text-brand-strong transition-colors hover:text-brand"
+                >
+                  {step.action}
+                  <Icon
+                    name="arrow"
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                  />
+                </Link>
+              </li>
+            ))}
           </ol>
         </div>
       </section>
 
-      {/* About */}
+      <section aria-labelledby="contribute-heading" className="border-b border-border">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="rounded-3xl border border-accent/30 bg-accent-soft p-6 sm:p-10 lg:flex lg:items-center lg:justify-between lg:gap-12">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-[0.18em] text-accent-ink uppercase">
+                Contribute
+              </p>
+              <h2
+                id="contribute-heading"
+                className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+              >
+                Your notes could help the next student.
+              </h2>
+              <p className="mt-4 text-base leading-7 text-ink-muted">
+                Upload a PDF, JPG or PNG. Keep it private in your library, or
+                share it for review so other students can find it once it is
+                approved.
+              </p>
+              <ul className="mt-5 grid gap-2 text-sm text-ink-muted sm:grid-cols-2">
+                <li className="flex items-start gap-2">
+                  <Icon
+                    name="check"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                  />
+                  Shared uploads are reviewed
+                </li>
+                <li className="flex items-start gap-2">
+                  <Icon
+                    name="check"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                  />
+                  Private files stay yours
+                </li>
+                <li className="flex items-start gap-2">
+                  <Icon
+                    name="check"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                  />
+                  Track your contributions
+                </li>
+                <li className="flex items-start gap-2">
+                  <Icon
+                    name="check"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                  />
+                  Download approved resources
+                </li>
+              </ul>
+            </div>
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:shrink-0 lg:flex-col">
+              <Link
+                to="/upload"
+                className={buttonClasses({ variant: 'primary', size: 'lg' })}
+              >
+                <Icon name="upload" className="h-4 w-4" />
+                Share a resource
+              </Link>
+              {isAuthenticated ? (
+                <Link
+                  to="/my-contributions"
+                  className={buttonClasses({
+                    variant: 'secondary',
+                    size: 'lg',
+                  })}
+                >
+                  View my contributions
+                </Link>
+              ) : (
+                <Link
+                  to="/register"
+                  className={buttonClasses({
+                    variant: 'secondary',
+                    size: 'lg',
+                  })}
+                >
+                  Create a student account
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="about" className="scroll-mt-20">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:px-8">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:px-8">
           <div>
-            <p className="text-xs font-semibold tracking-[0.2em] text-brand-strong uppercase">
+            <p className="text-xs font-semibold tracking-[0.18em] text-brand-strong uppercase">
               About TechNexa
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              One focused place to prepare
+            <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              Built by students, for students
             </h2>
             <p className="mt-4 text-base leading-7 text-ink-muted">
-              Engineering students collect study material across chats, drives,
-              and photocopied notes. TechNexa replaces that scattered process
-              with an organized library and search that understands your
-              documents.
+              Engineering students collect notes and question papers across
+              chats, drives and photocopies. TechNexa brings that material into
+              one organised library so it is easier to find, easier to trust and
+              easier to pass on.
             </p>
             <p className="mt-4 text-base leading-7 text-ink-muted">
-              The long-term goal is simple: ask a question, get a grounded
-              answer, and see exactly where it came from. Phases 1–5A deliver
-              the frontend, API, authentication, academic catalogue, secure
-              uploads and moderation, and local page-level text extraction
-              that later search and insight features will build on.
+              Browse by branch and semester, search for a subject or a document
+              title, and download what you need with a free student account. When
+              you have something useful, upload it so the next student can find
+              it too.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface p-6">
+          <div className="rounded-2xl border border-border bg-surface p-6 shadow-card">
             <h3 className="text-sm font-semibold text-ink">
-              Included so far
+              What you can do today
             </h3>
-            <ul className="mt-4 space-y-3 text-sm text-ink-muted">
+            <ul className="mt-4 space-y-3 text-sm leading-6 text-ink-muted">
               {[
-                'React + TypeScript frontend powered by Vite',
-                'Tailwind CSS integration and design tokens',
-                'FastAPI backend with health endpoints',
-                'SQLite database with the initial schema',
-                'Student registration and JWT-based sign-in',
-                'Role-based authorization with admin-only provisioning',
-                'Academic catalogue for branches, semesters, and subjects',
-                'Public repository metadata for approved, shared documents',
-                'Admin-only catalogue management APIs',
-                'Secure PDF, JPG, and PNG uploads with duplicate detection',
-                'Admin moderation with preserved history',
-                'Public viewing and login-protected downloads',
-                'Owner-only private library and contribution tracking',
-                'Local PDF text extraction and Tesseract OCR',
-                'Responsive homepage with a live API status check',
+                'Browse branches, semesters and subjects',
+                'Search subject names, codes and document titles',
+                'Read approved papers and notes in the repository',
+                'Download shared resources with a student account',
+                'Upload resources and keep a private library',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <span
-                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success-soft text-xs text-success"
+                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"
                     aria-hidden="true"
                   >
-                    ✓
+                    <Icon name="check" className="h-3 w-3" />
                   </span>
                   {item}
                 </li>
               ))}
             </ul>
-            <p className="mt-5 border-t border-border pt-4 text-xs leading-5 text-ink-muted">
-              Smart search, handwriting recognition, question-frequency
-              analysis, answer retrieval, and deployment are intentionally not
-              part of Phase 5A.
-            </p>
           </div>
         </div>
       </section>

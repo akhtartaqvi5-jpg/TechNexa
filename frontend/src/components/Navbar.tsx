@@ -13,7 +13,7 @@ const publicLinks = [
 
 const moreLinks = [
   { label: 'About', to: '/#about' },
-  { label: 'Roadmap', to: '/#roadmap' },
+  { label: 'How it works', to: '/#how-it-works' },
 ]
 
 const studentLinks = [

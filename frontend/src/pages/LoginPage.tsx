@@ -195,8 +195,7 @@ export default function LoginPage() {
       </form>
 
       <p className="mt-5 text-xs leading-5 text-ink-muted">
-        Your password is sent only to the TechNexa API and is never stored in
-        the browser.
+        Your password is never stored in this browser.
       </p>
     </AuthLayout>
   )

@@ -243,8 +243,8 @@ export default function RegisterPage() {
       </form>
 
       <p className="mt-5 text-xs leading-5 text-ink-muted">
-        Student accounts are created automatically. Admin access is provisioned
-        separately and is never available through this form.
+        This form creates a student account. Administrator accounts are managed
+        separately.
       </p>
     </AuthLayout>
   )

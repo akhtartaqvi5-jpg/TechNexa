@@ -58,10 +58,10 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/#roadmap"
+                  to="/#how-it-works"
                   className="rounded text-ink-muted transition-colors hover:text-brand-strong"
                 >
-                  Roadmap
+                  How TechNexa helps
                 </Link>
               </li>
             </ul>

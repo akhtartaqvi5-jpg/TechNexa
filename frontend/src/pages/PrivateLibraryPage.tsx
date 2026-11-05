@@ -218,7 +218,7 @@ export default function PrivateLibraryPage() {
                 private {data.total === 1 ? 'document' : 'documents'}
               </p>
               <p className="text-xs text-ink-muted">
-                Owner-only access is enforced by the backend
+                Only you can open these files
               </p>
             </div>
             <ul className="grid gap-4 lg:grid-cols-2">
