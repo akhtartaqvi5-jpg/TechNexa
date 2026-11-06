@@ -67,7 +67,7 @@ export default function AuthLayout({
           <section className="hidden lg:block" aria-label="About TechNexa">
             <p className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3 py-1 text-xs font-medium text-brand-strong">
               <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-              Built by students, for students
+              Engineering study resources
             </p>
 
             <h2 className="mt-6 max-w-lg font-serif text-4xl leading-tight font-semibold tracking-tight text-ink">
@@ -131,7 +131,6 @@ export default function AuthLayout({
       <footer className="border-t border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>© {year} TechNexa</p>
-          <p>Built by students, for students.</p>
         </div>
       </footer>
     </div>

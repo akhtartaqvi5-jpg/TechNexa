@@ -42,7 +42,7 @@ export default function PageHeader({
                   {crumb.to && !isLast ? (
                     <Link
                       to={crumb.to}
-                      className="max-w-[16rem] truncate rounded transition-colors hover:text-brand-strong"
+                      className="inline-block max-w-[16rem] truncate rounded py-1 transition-colors hover:text-brand-strong"
                     >
                       {crumb.label}
                     </Link>

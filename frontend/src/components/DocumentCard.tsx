@@ -25,7 +25,7 @@ export default function DocumentCard({
   const config = typeConfig[document.document_type] ?? typeConfig.reference
 
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-5 shadow-card transition-colors hover:border-brand/40">
+    <article className="group relative flex h-full flex-col rounded-2xl border border-border bg-surface p-5 shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-raised motion-reduce:transform-none motion-reduce:transition-none">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={config.tone}>
           <Icon name={config.icon} className="h-3.5 w-3.5" />
@@ -39,7 +39,7 @@ export default function DocumentCard({
       <h3 className="mt-3 text-base leading-snug font-semibold text-ink">
         <Link
           to={`/documents/${document.id}`}
-          className="rounded transition-colors hover:text-brand-strong"
+          className="rounded transition-colors after:absolute after:inset-0 after:content-[''] group-hover:text-brand-strong"
         >
           {document.title}
         </Link>
@@ -49,7 +49,7 @@ export default function DocumentCard({
         {document.subject ? (
           <Link
             to={`/subjects/${document.subject.id}`}
-            className="font-medium text-ink transition-colors hover:text-brand-strong"
+            className="relative z-10 rounded font-medium text-ink transition-colors hover:text-brand-strong"
           >
             {document.subject.name}
           </Link>
@@ -66,10 +66,13 @@ export default function DocumentCard({
 
       <Link
         to={`/documents/${document.id}`}
-        className="mt-3 inline-flex items-center gap-1 self-start rounded text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
+        className="relative z-10 mt-3 inline-flex items-center gap-1 self-start rounded py-1 text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
       >
         View details
-        <Icon name="chevronRight" className="h-3.5 w-3.5" />
+        <Icon
+          name="chevronRight"
+          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:transform-none"
+        />
       </Link>
     </article>
   )

@@ -398,7 +398,7 @@ export default function HomePage() {
               About TechNexa
             </p>
             <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              Built by students, for students
+              Why TechNexa exists
             </h2>
             <p className="mt-4 text-base leading-7 text-ink-muted">
               Engineering students collect notes and question papers across
