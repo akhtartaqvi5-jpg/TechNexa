@@ -1,15 +1,24 @@
-import { useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ErrorState, LoadingState } from '../components/AsyncState'
+import Button from '../components/Button'
+import Card from '../components/Card'
+import DocumentStatusBadge from '../components/DocumentStatusBadge'
+import FormField from '../components/FormField'
 import { Icon } from '../components/Icons'
 import PageHeader from '../components/PageHeader'
+import SelectField from '../components/SelectField'
+import { buttonClasses } from '../components/buttonStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useAuth } from '../hooks/useAuth'
 import { ApiError } from '../services/http'
 import { uploadDocument } from '../services/documentsApi'
 import { getAccessToken } from '../services/tokenStorage'
-import { fetchBranches, fetchSemesters, fetchSubjects } from '../services/catalogueApi'
+import {
+  fetchBranches,
+  fetchSemesters,
+  fetchSubjects,
+} from '../services/catalogueApi'
 import type {
   Branch,
   DocumentType,
@@ -18,8 +27,10 @@ import type {
   Subject,
 } from '../types/catalogue'
 import type { OwnerDocument } from '../types/documents'
+import { documentTypeLabels, formatFileSize } from '../utils/documentFormat'
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024
+const MAX_FILE_MB = 10
+const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024
 const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png']
 const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 
@@ -40,27 +51,89 @@ type FieldErrors = {
 }
 
 const inputClass =
-  'w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
+  'w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-subtle'
 
 function fileExtension(name: string): string {
   const dot = name.lastIndexOf('.')
   return dot === -1 ? '' : name.slice(dot).toLowerCase()
 }
 
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) {
-    return null
+function fileKindLabel(file: File): string {
+  const extension = fileExtension(file.name)
+  if (extension === '.pdf') {
+    return 'PDF document'
   }
+  if (extension === '.png') {
+    return 'PNG image'
+  }
+  if (extension === '.jpg' || extension === '.jpeg') {
+    return 'JPEG image'
+  }
+  return 'File'
+}
+
+function validateFile(file: File): string | undefined {
+  const extension = fileExtension(file.name)
+
+  if (!ALLOWED_EXTENSIONS.includes(extension)) {
+    return 'Upload a PDF, JPG, JPEG, or PNG file.'
+  }
+  if (file.size === 0) {
+    return 'The selected file is empty.'
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    return `The file is too large. The maximum size is ${MAX_FILE_MB} MB.`
+  }
+  if (file.type && !ALLOWED_MIME_TYPES.includes(file.type)) {
+    return 'The selected file type is not supported.'
+  }
+  return undefined
+}
+
+function FormSection({
+  step,
+  title,
+  description,
+  first = false,
+  children,
+}: {
+  step: number
+  title: string
+  description: string
+  first?: boolean
+  children: ReactNode
+}) {
   return (
-    <p id={id} className="mt-1.5 text-xs leading-5 text-danger">
-      {message}
-    </p>
+    <section
+      className={first ? '' : 'border-t border-border pt-6'}
+      aria-labelledby={`upload-section-${step}`}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-strong"
+          aria-hidden="true"
+        >
+          {step}
+        </span>
+        <div className="min-w-0">
+          <h2
+            id={`upload-section-${step}`}
+            className="text-sm font-semibold text-ink"
+          >
+            {title}
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">{description}</p>
+        </div>
+      </div>
+      <div className="mt-5">{children}</div>
+    </section>
   )
 }
 
 export default function UploadResourcePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [title, setTitle] = useState('')
   const [branchId, setBranchId] = useState('')
@@ -72,6 +145,7 @@ export default function UploadResourcePage() {
   const [unit, setUnit] = useState('')
   const [description, setDescription] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [dragActive, setDragActive] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -99,10 +173,42 @@ export default function UploadResourcePage() {
     [branchId, semesterId],
   )
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setFile(event.target.files?.[0] ?? null)
-    setErrors((current) => ({ ...current, file: undefined }))
+  const subjectReady = Boolean(branchId && semesterId)
+
+  const applyFile = (nextFile: File | null) => {
+    setFile(nextFile)
+    setProgress(0)
     setFormError(null)
+    setErrors((current) => ({
+      ...current,
+      file: nextFile ? validateFile(nextFile) : undefined,
+    }))
+  }
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    applyFile(event.target.files?.[0] ?? null)
+  }
+
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault()
+    setDragActive(false)
+    if (uploading) {
+      return
+    }
+    const dropped = event.dataTransfer.files?.[0] ?? null
+    if (dropped) {
+      applyFile(dropped)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
+  }
+
+  const removeFile = () => {
+    applyFile(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
   }
 
   const validate = (): FieldErrors => {
@@ -142,15 +248,9 @@ export default function UploadResourcePage() {
     if (!file) {
       next.file = 'Choose a PDF, JPG, JPEG, or PNG file.'
     } else {
-      const extension = fileExtension(file.name)
-      if (!ALLOWED_EXTENSIONS.includes(extension)) {
-        next.file = 'Upload a PDF, JPG, JPEG, or PNG file.'
-      } else if (file.size === 0) {
-        next.file = 'The selected file is empty.'
-      } else if (file.size > MAX_FILE_BYTES) {
-        next.file = 'The file is too large. The maximum size is 10 MB.'
-      } else if (file.type && !ALLOWED_MIME_TYPES.includes(file.type)) {
-        next.file = 'The selected file type is not supported.'
+      const fileError = validateFile(file)
+      if (fileError) {
+        next.file = fileError
       }
     }
 
@@ -172,6 +272,9 @@ export default function UploadResourcePage() {
     setFormError(null)
     setProgress(0)
     setUploaded(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -231,7 +334,9 @@ export default function UploadResourcePage() {
       if (error instanceof ApiError) {
         setFormError(error.message)
       } else {
-        setFormError('The upload failed. Please try again.')
+        setFormError(
+          'The upload did not finish. Check your connection and try again.',
+        )
       }
     } finally {
       setUploading(false)
@@ -243,50 +348,99 @@ export default function UploadResourcePage() {
     return (
       <>
         <PageHeader
-          eyebrow="Upload"
-          title={isPrivate ? 'Saved to your private library' : 'Submitted for review'}
+          eyebrow="Upload complete"
+          title={
+            isPrivate ? 'Saved to your private library' : 'Submitted for review'
+          }
           description={
             isPrivate
-              ? 'Your file is saved in your private library. Only you can open it.'
-              : 'Your file has been submitted for review.'
+              ? 'Your file is now in your private library, where only you can open it.'
+              : 'Your shared file is waiting for an administrator to review it.'
           }
-          crumbs={[{ label: 'Home', to: '/' }, { label: 'Upload' }]}
+          crumbs={[
+            { label: 'Home', to: '/' },
+            { label: 'Upload', to: '/upload' },
+            { label: 'Confirmation' },
+          ]}
         />
         <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-success/30 bg-success-soft p-6">
-            <p className="text-xs font-semibold tracking-[0.2em] text-success uppercase">
-              Upload complete
-            </p>
-            <h2 className="mt-2 text-xl font-semibold text-ink">
-              {uploaded.title}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">
-              {isPrivate
-                ? 'This document is approved for your private library. Only you and authorized administrators can access it.'
-                : 'This shared document is pending administrator review. It will appear publicly only after approval.'}
-            </p>
+          <div className="rounded-2xl border border-success/30 bg-surface p-6 shadow-card sm:p-8">
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success">
+                <Icon name="check" className="h-6 w-6" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold tracking-[0.16em] text-success uppercase">
+                  {isPrivate ? 'Saved privately' : 'Submitted successfully'}
+                </p>
+                <h2 className="mt-1.5 font-serif text-2xl leading-tight font-semibold break-words text-ink">
+                  {uploaded.title}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-ink-muted">
+                  {isPrivate
+                    ? 'Only you can open this file from your private library. It is never listed in the public repository or search.'
+                    : 'This shared document is pending review. It becomes visible in the public repository only after approval.'}
+                </p>
+              </div>
+            </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              {!isPrivate && <DocumentStatusBadge status={uploaded.status} />}
+              <span className="rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs text-ink-muted">
+                {documentTypeLabels[uploaded.document_type]}
+              </span>
+              <span className="rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs text-success">
+                {isPrivate ? 'Private library' : 'Shared repository'}
+              </span>
+            </div>
+
+            <dl className="mt-6 grid gap-3 border-t border-border pt-5 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-ink-muted">File</dt>
+                <dd className="mt-0.5 font-medium break-words text-ink">
+                  {uploaded.original_filename ?? 'Uploaded file'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink-muted">Size</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {formatFileSize(uploaded.file_size)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink-muted">Subject</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {uploaded.subject
+                    ? `${uploaded.subject.code} — ${uploaded.subject.name}`
+                    : 'General resource'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-ink-muted">Where to find it</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {isPrivate ? 'My private library' : 'My contributions'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 to={`/documents/${uploaded.id}`}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand"
+                state={{ uploaded: true }}
+                className={buttonClasses({ variant: 'primary' })}
               >
                 View document details
                 <Icon name="chevronRight" className="h-4 w-4" />
               </Link>
               <Link
                 to={isPrivate ? '/my-library' : '/my-contributions'}
-                className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
+                className={buttonClasses({ variant: 'secondary' })}
               >
                 {isPrivate ? 'Open private library' : 'View my contributions'}
               </Link>
-              <button
-                type="button"
-                onClick={resetForm}
-                className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
-              >
+              <Button variant="ghost" onClick={resetForm}>
                 Upload another
-              </button>
+              </Button>
             </div>
           </div>
         </section>
@@ -299,190 +453,85 @@ export default function UploadResourcePage() {
       <PageHeader
         eyebrow="Upload"
         title="Share a resource or save a private file"
-        description="Upload PDF, JPG, JPEG, or PNG study material. Shared uploads enter moderation before appearing in the public repository. Private uploads stay in your personal library."
+        description={`Add a PDF, JPG, JPEG, or PNG file up to ${MAX_FILE_MB} MB. Shared uploads are reviewed before they appear in the repository. Private uploads stay in your library.`}
         crumbs={[{ label: 'Home', to: '/' }, { label: 'Upload' }]}
       />
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="rounded-2xl border border-border bg-surface p-5 sm:p-6"
-          >
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Icon name="papers" className="h-4 w-4 text-brand-strong" />
-              Document details
-            </div>
-
-            {formError && (
-              <div
-                className="mt-4 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
-                role="alert"
-              >
-                {formError}
-              </div>
-            )}
-
-            <div className="mt-5 space-y-5">
-              <div>
-                <label
-                  htmlFor="upload-title"
-                  className="mb-1.5 block text-sm font-medium text-ink"
+          <Card className="min-w-0 p-5 sm:p-6">
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="space-y-6"
+              aria-busy={uploading}
+            >
+              {formError && (
+                <div
+                  className="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
+                  role="alert"
                 >
-                  Title <span className="text-brand-strong">*</span>
-                </label>
-                <input
-                  id="upload-title"
-                  value={title}
-                  onChange={(event) => {
-                    setTitle(event.target.value)
-                    setErrors((current) => ({ ...current, title: undefined }))
-                  }}
-                  placeholder="e.g. Data Structures PYQ 2025"
-                  disabled={uploading}
-                  aria-invalid={errors.title ? true : undefined}
-                  aria-describedby={errors.title ? 'upload-title-error' : undefined}
-                  className={inputClass}
-                />
-                <FieldError id="upload-title-error" message={errors.title} />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label
-                    htmlFor="upload-branch"
-                    className="mb-1.5 block text-sm font-medium text-ink"
-                  >
-                    Branch <span className="text-brand-strong">*</span>
-                  </label>
-                  <select
-                    id="upload-branch"
-                    value={branchId}
-                    onChange={(event) => {
-                      setBranchId(event.target.value)
-                      setSubjectId('')
-                      setErrors((current) => ({ ...current, branch: undefined }))
-                    }}
-                    disabled={uploading || options.loading}
-                    className={inputClass}
-                  >
-                    <option value="">
-                      {options.loading ? 'Loading…' : 'Choose branch'}
-                    </option>
-                    {options.data?.branches.map((branch) => (
-                      <option key={branch.id} value={branch.id}>
-                        {branch.code} — {branch.name}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError id="upload-branch-error" message={errors.branch} />
+                  <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span className="leading-6">{formError}</span>
                 </div>
+              )}
 
-                <div>
-                  <label
-                    htmlFor="upload-semester"
-                    className="mb-1.5 block text-sm font-medium text-ink"
-                  >
-                    Semester <span className="text-brand-strong">*</span>
-                  </label>
-                  <select
-                    id="upload-semester"
-                    value={semesterId}
+              <FormSection
+                step={1}
+                title="Resource information"
+                description="Describe the file so students and reviewers know what it contains."
+                first
+              >
+                <div className="space-y-5">
+                  <FormField
+                    id="upload-title"
+                    label="Document title"
+                    value={title}
                     onChange={(event) => {
-                      setSemesterId(event.target.value)
-                      setSubjectId('')
-                      setErrors((current) => ({ ...current, semester: undefined }))
+                      setTitle(event.target.value)
+                      setErrors((current) => ({
+                        ...current,
+                        title: undefined,
+                      }))
                     }}
-                    disabled={uploading || options.loading}
-                    className={inputClass}
-                  >
-                    <option value="">
-                      {options.loading ? 'Loading…' : 'Choose semester'}
-                    </option>
-                    {options.data?.semesters.map((semester) => (
-                      <option key={semester.id} value={semester.id}>
-                        Semester {semester.number}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError
-                    id="upload-semester-error"
-                    message={errors.semester}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="upload-subject"
-                    className="mb-1.5 block text-sm font-medium text-ink"
-                  >
-                    Subject <span className="text-brand-strong">*</span>
-                  </label>
-                  <select
-                    id="upload-subject"
-                    value={subjectId}
-                    onChange={(event) => {
-                      setSubjectId(event.target.value)
-                      setErrors((current) => ({ ...current, subject: undefined }))
+                    onBlur={() => {
+                      if (title.trim().length < 2) {
+                        setErrors((current) => ({
+                          ...current,
+                          title: 'Enter a title of at least 2 characters.',
+                        }))
+                      }
                     }}
-                    disabled={uploading || subjectOptions.loading}
-                    className={inputClass}
-                  >
-                    <option value="">
-                      {subjectOptions.loading ? 'Loading…' : 'Choose subject'}
-                    </option>
-                    {subjectOptions.data?.items.map((subject) => (
-                      <option key={subject.id} value={subject.id}>
-                        {subject.code} — {subject.name}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldError
-                    id="upload-subject-error"
-                    message={errors.subject}
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="upload-type"
-                    className="mb-1.5 block text-sm font-medium text-ink"
-                  >
-                    Document type <span className="text-brand-strong">*</span>
-                  </label>
-                  <select
-                    id="upload-type"
-                    value={documentType}
-                    onChange={(event) =>
-                      setDocumentType(event.target.value as DocumentType)
-                    }
+                    error={errors.title}
+                    hint="Use a clear name, for example Data Structures PYQ 2025."
+                    placeholder="e.g. Data Structures PYQ 2025"
                     disabled={uploading}
-                    className={inputClass}
-                  >
-                    <option value="pyq">PYQ — Previous year paper</option>
-                    <option value="notes">Notes</option>
-                    <option value="assignment">Assignment</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
+                    required
+                  />
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="upload-exam-year"
-                      className="mb-1.5 block text-sm font-medium text-ink"
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <SelectField
+                      id="upload-type"
+                      label="Document type"
+                      value={documentType}
+                      onChange={(event) =>
+                        setDocumentType(event.target.value as DocumentType)
+                      }
+                      disabled={uploading}
+                      required
+                      className="sm:col-span-1"
                     >
-                      Exam year
-                    </label>
-                    <input
+                      <option value="pyq">Previous year paper</option>
+                      <option value="notes">Notes</option>
+                      <option value="assignment">Assignment</option>
+                      <option value="reference">Reference</option>
+                      <option value="other">Other</option>
+                    </SelectField>
+
+                    <FormField
                       id="upload-exam-year"
+                      label="Exam year"
                       type="number"
-                      inputMode="numeric"
-                      min={1900}
-                      max={2100}
                       value={examYear}
                       onChange={(event) => {
                         setExamYear(event.target.value)
@@ -491,255 +540,518 @@ export default function UploadResourcePage() {
                           examYear: undefined,
                         }))
                       }}
+                      error={errors.examYear}
+                      hint="Optional."
                       placeholder="e.g. 2025"
+                      autoComplete="off"
                       disabled={uploading}
-                      className={inputClass}
                     />
-                    <FieldError
-                      id="upload-exam-year-error"
-                      message={errors.examYear}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="upload-unit"
-                      className="mb-1.5 block text-sm font-medium text-ink"
-                    >
-                      Unit
-                    </label>
-                    <input
+
+                    <FormField
                       id="upload-unit"
+                      label="Unit"
                       value={unit}
                       onChange={(event) => {
                         setUnit(event.target.value)
-                        setErrors((current) => ({ ...current, unit: undefined }))
+                        setErrors((current) => ({
+                          ...current,
+                          unit: undefined,
+                        }))
                       }}
+                      error={errors.unit}
+                      hint="Optional, for example Unit 2."
                       placeholder="e.g. Unit 2"
+                      autoComplete="off"
                       disabled={uploading}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="upload-description"
+                      className="mb-1.5 block text-sm font-medium text-ink"
+                    >
+                      Description
+                    </label>
+                    <textarea
+                      id="upload-description"
+                      value={description}
+                      onChange={(event) => {
+                        setDescription(event.target.value)
+                        setErrors((current) => ({
+                          ...current,
+                          description: undefined,
+                        }))
+                      }}
+                      rows={3}
+                      maxLength={2000}
+                      placeholder="Optional context, topics covered, or a note for reviewers"
+                      disabled={uploading}
+                      aria-invalid={errors.description ? true : undefined}
+                      aria-describedby={
+                        errors.description
+                          ? 'upload-description-error'
+                          : 'upload-description-hint'
+                      }
                       className={inputClass}
                     />
-                    <FieldError id="upload-unit-error" message={errors.unit} />
+                    {errors.description ? (
+                      <p
+                        id="upload-description-error"
+                        className="mt-1.5 text-xs leading-5 font-medium text-danger"
+                      >
+                        {errors.description}
+                      </p>
+                    ) : (
+                      <p
+                        id="upload-description-hint"
+                        className="mt-1.5 text-xs leading-5 text-ink-muted"
+                      >
+                        Optional. {description.length}/2000 characters.
+                      </p>
+                    )}
                   </div>
                 </div>
-              </div>
+              </FormSection>
 
-              <div>
-                <label
-                  htmlFor="upload-description"
-                  className="mb-1.5 block text-sm font-medium text-ink"
-                >
-                  Description
-                </label>
-                <textarea
-                  id="upload-description"
-                  value={description}
-                  onChange={(event) => {
-                    setDescription(event.target.value)
-                    setErrors((current) => ({
-                      ...current,
-                      description: undefined,
-                    }))
-                  }}
-                  rows={3}
-                  placeholder="Optional context, topics covered, or notes for reviewers"
-                  disabled={uploading}
-                  className={inputClass}
-                />
-                <FieldError
-                  id="upload-description-error"
-                  message={errors.description}
-                />
-              </div>
-
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium text-ink">
-                  Visibility <span className="text-brand-strong">*</span>
-                </legend>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label
-                    className={`cursor-pointer rounded-xl border p-4 transition-colors ${
-                      visibility === 'shared'
-                        ? 'border-brand/50 bg-brand-soft'
-                        : 'border-border bg-surface-muted hover:border-border-strong'
-                    }`}
+              <FormSection
+                step={2}
+                title="Academic classification"
+                description="Choose the branch, semester, and subject this resource belongs to."
+              >
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <SelectField
+                    id="upload-branch"
+                    label="Branch"
+                    value={branchId}
+                    onChange={(event) => {
+                      setBranchId(event.target.value)
+                      setSubjectId('')
+                      setErrors((current) => ({
+                        ...current,
+                        branch: undefined,
+                        subject: undefined,
+                      }))
+                    }}
+                    error={errors.branch}
+                    disabled={uploading || options.loading}
+                    required
                   >
-                    <input
-                      type="radio"
-                      name="visibility"
-                      value="shared"
-                      checked={visibility === 'shared'}
-                      onChange={() => setVisibility('shared')}
-                      disabled={uploading}
-                      className="sr-only"
-                    />
-                    <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      <Icon name="branch" className="h-4 w-4 text-brand-strong" />
-                      Shared resource
-                    </span>
-                    <span className="mt-1 block text-xs leading-5 text-ink-muted">
-                      Submitted for administrator review. Approved files appear
-                      in the public repository.
-                    </span>
-                  </label>
+                    <option value="">
+                      {options.loading ? 'Loading branches…' : 'Choose branch'}
+                    </option>
+                    {options.data?.branches.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.code} — {branch.name}
+                      </option>
+                    ))}
+                  </SelectField>
 
-                  <label
-                    className={`cursor-pointer rounded-xl border p-4 transition-colors ${
-                      visibility === 'private'
-                        ? 'border-success/50 bg-success-soft'
-                        : 'border-border bg-surface-muted hover:border-border-strong'
-                    }`}
+                  <SelectField
+                    id="upload-semester"
+                    label="Semester"
+                    value={semesterId}
+                    onChange={(event) => {
+                      setSemesterId(event.target.value)
+                      setSubjectId('')
+                      setErrors((current) => ({
+                        ...current,
+                        semester: undefined,
+                        subject: undefined,
+                      }))
+                    }}
+                    error={errors.semester}
+                    disabled={uploading || options.loading}
+                    required
                   >
-                    <input
-                      type="radio"
-                      name="visibility"
-                      value="private"
-                      checked={visibility === 'private'}
-                      onChange={() => setVisibility('private')}
-                      disabled={uploading}
-                      className="sr-only"
-                    />
-                    <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      <Icon name="book" className="h-4 w-4 text-success" />
-                      Private library
-                    </span>
-                    <span className="mt-1 block text-xs leading-5 text-ink-muted">
-                      Visible only to you and authorized administrators. Never
-                      listed publicly or sent to shared moderation.
-                    </span>
-                  </label>
+                    <option value="">
+                      {options.loading
+                        ? 'Loading semesters…'
+                        : 'Choose semester'}
+                    </option>
+                    {options.data?.semesters.map((semester) => (
+                      <option key={semester.id} value={semester.id}>
+                        Semester {semester.number}
+                      </option>
+                    ))}
+                  </SelectField>
+
+                  <SelectField
+                    id="upload-subject"
+                    label="Subject"
+                    value={subjectId}
+                    onChange={(event) => {
+                      setSubjectId(event.target.value)
+                      setErrors((current) => ({
+                        ...current,
+                        subject: undefined,
+                      }))
+                    }}
+                    error={errors.subject}
+                    hint={
+                      subjectReady
+                        ? undefined
+                        : 'Choose a branch and semester first.'
+                    }
+                    disabled={
+                      uploading || !subjectReady || subjectOptions.loading
+                    }
+                    required
+                  >
+                    <option value="">
+                      {subjectOptions.loading
+                        ? 'Loading subjects…'
+                        : 'Choose subject'}
+                    </option>
+                    {subjectOptions.data?.items.map((subject) => (
+                      <option key={subject.id} value={subject.id}>
+                        {subject.code} — {subject.name}
+                      </option>
+                    ))}
+                  </SelectField>
                 </div>
-              </fieldset>
 
-              <div>
+                {options.error && (
+                  <div
+                    className="mt-4 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
+                    role="alert"
+                  >
+                    <p>{options.error}</p>
+                    <button
+                      type="button"
+                      onClick={options.reload}
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold underline decoration-danger/40 underline-offset-2"
+                    >
+                      <Icon name="refresh" className="h-3.5 w-3.5" />
+                      Try loading the catalogue again
+                    </button>
+                  </div>
+                )}
+
+                {subjectOptions.error && subjectReady && (
+                  <div
+                    className="mt-4 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
+                    role="alert"
+                  >
+                    <p>{subjectOptions.error}</p>
+                    <button
+                      type="button"
+                      onClick={subjectOptions.reload}
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold underline decoration-danger/40 underline-offset-2"
+                    >
+                      <Icon name="refresh" className="h-3.5 w-3.5" />
+                      Try loading subjects again
+                    </button>
+                  </div>
+                )}
+
+                {!subjectOptions.loading &&
+                  subjectReady &&
+                  !subjectOptions.error &&
+                  subjectOptions.data?.items.length === 0 && (
+                    <p className="mt-4 rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-3 text-sm text-warning-ink">
+                      No subjects are listed for this branch and semester yet.
+                      Choose another combination or contact your administrator.
+                    </p>
+                  )}
+              </FormSection>
+
+              <FormSection
+                step={3}
+                title="File selection"
+                description={`PDF, JPG, JPEG, or PNG only. The maximum file size is ${MAX_FILE_MB} MB.`}
+              >
                 <label
                   htmlFor="upload-file"
-                  className="mb-1.5 block text-sm font-medium text-ink"
+                  onDragEnter={(event) => {
+                    event.preventDefault()
+                    if (!uploading) {
+                      setDragActive(true)
+                    }
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault()
+                    if (!uploading) {
+                      setDragActive(true)
+                    }
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={handleDrop}
+                  className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-brand/30 focus-within:ring-offset-2 focus-within:ring-offset-surface ${
+                    uploading
+                      ? 'cursor-not-allowed border-border bg-surface-muted opacity-70'
+                      : dragActive
+                        ? 'border-brand bg-brand-soft'
+                        : file
+                          ? 'border-brand/40 bg-brand-soft/60 hover:border-brand'
+                          : 'border-border-strong bg-surface-muted hover:border-brand/60 hover:bg-brand-soft/40'
+                  }`}
                 >
-                  File <span className="text-brand-strong">*</span>
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-brand/20 bg-surface text-brand-strong"
+                    aria-hidden="true"
+                  >
+                    <Icon name="upload" className="h-5 w-5" />
+                  </span>
+                  <span className="mt-3 text-sm font-semibold text-ink">
+                    {file
+                      ? 'Choose a different file'
+                      : 'Choose a file or drag it here'}
+                  </span>
+                  <span className="mt-1 text-xs leading-5 text-ink-muted">
+                    {file
+                      ? file.name
+                      : `PDF, JPG, JPEG, or PNG · up to ${MAX_FILE_MB} MB`}
+                  </span>
+                  <input
+                    ref={fileInputRef}
+                    id="upload-file"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    onChange={handleFileChange}
+                    disabled={uploading}
+                    aria-invalid={errors.file ? true : undefined}
+                    aria-describedby={
+                      errors.file ? 'upload-file-error' : 'upload-file-hint'
+                    }
+                    className="sr-only"
+                  />
                 </label>
-                <input
-                  id="upload-file"
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                  onChange={handleFileChange}
-                  disabled={uploading}
-                  aria-invalid={errors.file ? true : undefined}
-                  aria-describedby={
-                    errors.file ? 'upload-file-error' : 'upload-file-hint'
-                  }
-                  className="block w-full cursor-pointer rounded-lg border border-border-strong bg-surface text-sm text-ink-muted file:mr-4 file:cursor-pointer file:border-0 file:bg-surface-muted file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-ink hover:file:bg-border"
-                />
+
                 <p
                   id="upload-file-hint"
-                  className="mt-1.5 text-xs leading-5 text-ink-muted"
+                  className="mt-2 text-xs leading-5 text-ink-muted"
                 >
-                  PDF, JPG, JPEG, or PNG. Maximum 10 MB. Files are scanned for
-                  type and basic integrity before storage.
+                  We check the file type and size before accepting it.
                 </p>
-                <FieldError id="upload-file-error" message={errors.file} />
-                {file && (
-                  <p className="mt-1.5 text-xs text-ink-muted">
-                    Selected: {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
+
+                {errors.file && (
+                  <p
+                    id="upload-file-error"
+                    className="mt-1.5 text-xs leading-5 font-medium text-danger"
+                  >
+                    {errors.file}
                   </p>
                 )}
-              </div>
 
-              {uploading && (
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between text-xs text-ink-muted">
-                    <span>Uploading…</span>
-                    <span>{progress}%</span>
+                {file && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted px-4 py-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-strong">
+                        <Icon name="papers" className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">
+                          {file.name}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {fileKindLabel(file)} · {formatFileSize(file.size)}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={removeFile}
+                      disabled={uploading}
+                      aria-label={`Remove ${file.name}`}
+                    >
+                      <Icon name="trash" className="h-4 w-4" />
+                      Remove
+                    </Button>
                   </div>
-                  <div
-                    className="h-2 overflow-hidden rounded-full bg-surface-muted"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={progress}
-                    aria-label="Upload progress"
-                  >
-                    <div
-                      className="h-full rounded-full bg-brand-strong transition-[width]"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
+                )}
+              </FormSection>
 
-              <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-                <button
-                  type="submit"
-                  disabled={uploading}
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-70"
-                >
-                  {uploading ? (
-                    <>
-                      <span
-                        className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
-                        aria-hidden="true"
+              <FormSection
+                step={4}
+                title="Visibility"
+                description="Choose who can see this resource after you upload it."
+              >
+                <fieldset>
+                  <legend className="sr-only">Visibility</legend>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                        visibility === 'shared'
+                          ? 'border-brand/50 bg-brand-soft'
+                          : 'border-border bg-surface hover:border-border-strong'
+                      } ${uploading ? 'cursor-not-allowed opacity-70' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="visibility"
+                        value="shared"
+                        checked={visibility === 'shared'}
+                        onChange={() => setVisibility('shared')}
+                        disabled={uploading}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-brand-strong"
                       />
-                      Uploading…
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="arrow" className="h-4 w-4" />
-                      Upload document
-                    </>
-                  )}
-                </button>
-                <span className="text-xs text-ink-muted">
-                  Uploading as {user?.name ?? 'your account'}
-                </span>
-              </div>
-            </div>
-          </form>
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                          <Icon
+                            name="branch"
+                            className="h-4 w-4 text-brand-strong"
+                          />
+                          Shared resource
+                        </span>
+                        <span className="mt-1 block text-xs leading-5 text-ink-muted">
+                          Submitted for administrator review. If approved, it
+                          appears in the public repository.
+                        </span>
+                      </span>
+                    </label>
 
-          <aside className="space-y-4">
-            <div className="rounded-2xl border border-border bg-surface p-5">
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                        visibility === 'private'
+                          ? 'border-success/50 bg-success-soft'
+                          : 'border-border bg-surface hover:border-border-strong'
+                      } ${uploading ? 'cursor-not-allowed opacity-70' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name="visibility"
+                        value="private"
+                        checked={visibility === 'private'}
+                        onChange={() => setVisibility('private')}
+                        disabled={uploading}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-success"
+                      />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                          <Icon name="book" className="h-4 w-4 text-success" />
+                          Private library
+                        </span>
+                        <span className="mt-1 block text-xs leading-5 text-ink-muted">
+                          Saved to your library immediately. Only you can open
+                          it, and it never appears in public search.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <p
+                  className={`mt-3 rounded-lg border px-3.5 py-2.5 text-xs leading-5 ${
+                    visibility === 'private'
+                      ? 'border-success/30 bg-success-soft text-success'
+                      : 'border-brand/30 bg-brand-soft text-brand-strong'
+                  }`}
+                  role="status"
+                >
+                  {visibility === 'private'
+                    ? 'This file will be saved to your private library as soon as you upload it.'
+                    : 'This file will be submitted for review. It stays private until an administrator approves it.'}
+                </p>
+              </FormSection>
+
+              <FormSection
+                step={5}
+                title="Review and submit"
+                description="Check the details above, then finish your upload."
+              >
+                {uploading && (
+                  <div className="mb-5" role="status" aria-live="polite">
+                    <div className="mb-1.5 flex items-center justify-between text-xs text-ink-muted">
+                      <span>
+                        {progress === 0
+                          ? 'Preparing upload…'
+                          : progress >= 100
+                            ? 'Finishing submission…'
+                            : `Uploading file… ${progress}%`}
+                      </span>
+                      <span>{progress}%</span>
+                    </div>
+                    <div
+                      className="h-2 overflow-hidden rounded-full bg-surface-muted"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={progress}
+                      aria-label="Upload progress"
+                    >
+                      <div
+                        className="h-full rounded-full bg-brand-strong transition-[width]"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <p className="mt-1.5 text-xs text-ink-muted">
+                      Keep this page open until the confirmation appears.
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
+                  <Button type="submit" size="lg" disabled={uploading}>
+                    {uploading ? (
+                      <>
+                        <span
+                          className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none"
+                          aria-hidden="true"
+                        />
+                        Uploading…
+                      </>
+                    ) : (
+                      <>
+                        <Icon name="upload" className="h-4 w-4" />
+                        {visibility === 'private'
+                          ? 'Save to private library'
+                          : 'Submit for review'}
+                      </>
+                    )}
+                  </Button>
+                  <span className="text-xs text-ink-muted">
+                    Uploading as {user?.name ?? 'your account'}
+                  </span>
+                </div>
+
+                <p className="mt-3 text-xs leading-5 text-ink-muted">
+                  By uploading, you confirm that you have the right to share
+                  this material. Do not upload personal information.
+                </p>
+              </FormSection>
+            </form>
+          </Card>
+
+          <aside className="min-w-0 space-y-4">
+            <Card className="p-5">
               <h2 className="text-sm font-semibold text-ink">
                 What happens next?
-              </h2>
-              <ol className="mt-3 space-y-3 text-sm leading-6 text-ink-muted">
+              </h2>              <ol className="mt-3 space-y-3 text-sm leading-6 text-ink-muted">
                 <li className="flex gap-2">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     1
                   </span>
-                  We check that the file type and size are supported.
+                  We check the file type and size.
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     2
                   </span>
-                  Shared uploads go to an administrator for review.
+                  {visibility === 'private'
+                    ? 'The file is saved to your private library.'
+                    : 'An administrator reviews the shared file.'}
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand-strong">
                     3
                   </span>
-                  Approved shared files appear in the repository. Private files
-                  stay in your library.
+                  {visibility === 'private'
+                    ? 'Only you can open it. It never appears in public search.'
+                    : 'If approved, it appears in the repository for other students.'}
                 </li>
               </ol>
-            </div>
-
-            {options.error && (
-              <ErrorState
-                message={options.error}
-                onRetry={options.reload}
-                backTo="/branches"
-              />
-            )}
-            {options.loading && <LoadingState label="Loading catalogue…" />}
+            </Card>
 
             <div className="rounded-2xl border border-warning/30 bg-warning-soft p-5">
-              <p className="text-sm font-semibold text-warning-ink">
+              <p className="flex items-center gap-2 text-sm font-semibold text-warning-ink">
+                <Icon name="alert" className="h-4 w-4 shrink-0" />
                 Before you upload
               </p>
               <p className="mt-2 text-xs leading-5 text-warning-ink">
-                Only upload material you have the right to share. Do not upload
-                executable files, scripts, or personal information. Removed or
-                rejected files remain visible in your contribution history with
-                the moderation reason.
+                Only upload material you have the right to share. Remove personal
+                information from notes and assignments before uploading.
               </p>
             </div>
           </aside>

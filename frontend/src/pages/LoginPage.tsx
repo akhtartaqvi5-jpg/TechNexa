@@ -3,8 +3,10 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../layouts/AuthLayout'
 import AuthLoading from '../components/AuthLoading'
+import Button from '../components/Button'
 import FormField from '../components/FormField'
 import PasswordField from '../components/PasswordField'
+import { Icon } from '../components/Icons'
 import { useAuth } from '../hooks/useAuth'
 import { ApiError } from '../services/http'
 import type { RedirectTarget } from '../utils/redirect'
@@ -87,55 +89,66 @@ export default function LoginPage() {
     <AuthLayout
       eyebrow="Welcome back"
       title="Sign in to TechNexa"
-      subtitle="Use the email and password you registered with to continue."
+      subtitle="Continue to your saved resources, contributions, and private library."
       footer={
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p>
             New to TechNexa?{' '}
             <Link
               to="/register"
-              className="font-semibold text-brand-strong transition-colors hover:text-brand-strong"
+              className="font-semibold text-brand-strong underline decoration-brand/30 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
             >
               Create an account
             </Link>
           </p>
           <Link
             to="/"
-            className="text-xs text-ink-muted transition-colors hover:text-ink-muted"
+            className="inline-flex items-center gap-1 text-xs text-ink-muted transition-colors hover:text-ink"
           >
             Continue browsing
+            <Icon name="chevronRight" className="h-3.5 w-3.5" />
           </Link>
         </div>
       }
     >
       {state?.reason && (
         <div
-          className="mb-5 rounded-lg border border-brand/30 bg-brand-soft px-3.5 py-3 text-sm text-brand-strong"
+          className="mb-5 flex items-start gap-3 rounded-lg border border-brand/30 bg-brand-soft px-3.5 py-3 text-sm text-brand-strong"
           role="status"
         >
-          {state.reason}
+          <Icon name="book" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="leading-6">{state.reason}</span>
         </div>
       )}
 
       {state?.registered && (
         <div
-          className="mb-5 rounded-lg border border-success/30 bg-success-soft px-3.5 py-3 text-sm text-success"
+          className="mb-5 flex items-start gap-3 rounded-lg border border-success/30 bg-success-soft px-3.5 py-3 text-sm text-success"
           role="status"
         >
-          Account created successfully. Sign in with your new student account.
+          <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="leading-6">
+            Account created successfully. Sign in with your new student account.
+          </span>
         </div>
       )}
 
       {formError && (
         <div
-          className="mb-5 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
+          className="mb-5 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
           role="alert"
         >
-          {formError}
+          <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="leading-6">{formError}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-5"
+        aria-busy={submitting}
+      >
         <FormField
           id="login-email"
           label="Email address"
@@ -147,7 +160,9 @@ export default function LoginPage() {
               setErrors((current) => ({ ...current, email: undefined }))
             }
           }}
-          onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
+          onBlur={() =>
+            setErrors((current) => ({ ...current, email: validateEmail(email) }))
+          }
           error={errors.email}
           autoComplete="email"
           placeholder="you@college.edu"
@@ -166,7 +181,10 @@ export default function LoginPage() {
             }
           }}
           onBlur={() =>
-            setErrors((current) => ({ ...current, password: validateLoginPassword(password) }))
+            setErrors((current) => ({
+              ...current,
+              password: validateLoginPassword(password),
+            }))
           }
           error={errors.password}
           autoComplete="current-password"
@@ -175,27 +193,32 @@ export default function LoginPage() {
           required
         />
 
-        <button
+        <Button
           type="submit"
+          size="lg"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-70"
+          className="w-full"
         >
           {submitting ? (
             <>
               <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none"
                 aria-hidden="true"
               />
               Signing in…
             </>
           ) : (
-            'Sign in'
+            <>
+              Sign in
+              <Icon name="arrow" className="h-4 w-4" />
+            </>
           )}
-        </button>
+        </Button>
       </form>
 
       <p className="mt-5 text-xs leading-5 text-ink-muted">
-        Your password is never stored in this browser.
+        Use the same email address you registered with. If you have trouble
+        signing in, ask your department administrator for help.
       </p>
     </AuthLayout>
   )

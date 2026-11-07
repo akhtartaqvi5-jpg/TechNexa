@@ -3,8 +3,10 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../layouts/AuthLayout'
 import AuthLoading from '../components/AuthLoading'
+import Button from '../components/Button'
 import FormField from '../components/FormField'
 import PasswordField from '../components/PasswordField'
+import { Icon } from '../components/Icons'
 import { useAuth } from '../hooks/useAuth'
 import { ApiError } from '../services/http'
 import type { RedirectTarget } from '../utils/redirect'
@@ -28,6 +30,35 @@ type RegisterLocationState = {
   reason?: string
 }
 
+type Requirement = {
+  label: string
+  met: boolean
+}
+
+function RequirementList({ requirements }: { requirements: Requirement[] }) {
+  return (
+    <ul
+      className="mt-2 grid gap-1.5 sm:grid-cols-2"
+      aria-label="Password requirements"
+    >
+      {requirements.map((requirement) => (
+        <li
+          key={requirement.label}
+          className={`flex items-center gap-1.5 text-xs ${
+            requirement.met ? 'text-success' : 'text-ink-muted'
+          }`}
+        >
+          <Icon
+            name={requirement.met ? 'check' : 'close'}
+            className="h-3.5 w-3.5 shrink-0"
+          />
+          {requirement.label}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function RegisterPage() {
   const { user, status, register } = useAuth()
   const navigate = useNavigate()
@@ -49,6 +80,16 @@ export default function RegisterPage() {
   if (status === 'authenticated' && user) {
     return <Navigate to={safeRedirectPath(state?.from)} replace />
   }
+
+  const passwordRequirements: Requirement[] = [
+    { label: 'At least 8 characters', met: password.length >= 8 },
+    { label: 'One letter', met: /[A-Za-z]/.test(password) },
+    { label: 'One number', met: /\d/.test(password) },
+    {
+      label: 'Passwords match',
+      met: confirmPassword.length > 0 && password === confirmPassword,
+    },
+  ]
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -118,14 +159,14 @@ export default function RegisterPage() {
     <AuthLayout
       eyebrow="Join TechNexa"
       title="Create your student account"
-      subtitle="Registration is for students. Your account is created with student access."
+      subtitle="Register with your name, email address, and a password to start saving and sharing study resources."
       footer={
         <p>
           Already have an account?{' '}
           <Link
             to="/login"
             state={{ from: state?.from, reason: state?.reason }}
-            className="font-semibold text-brand-strong transition-colors hover:text-brand-strong"
+            className="font-semibold text-brand-strong underline decoration-brand/30 underline-offset-4 transition-colors hover:text-brand hover:decoration-brand"
           >
             Sign in
           </Link>
@@ -134,14 +175,20 @@ export default function RegisterPage() {
     >
       {formError && (
         <div
-          className="mb-5 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
+          className="mb-5 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
           role="alert"
         >
-          {formError}
+          <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="leading-6">{formError}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-5"
+        aria-busy={submitting}
+      >
         <FormField
           id="register-name"
           label="Full name"
@@ -152,7 +199,9 @@ export default function RegisterPage() {
               setErrors((current) => ({ ...current, name: undefined }))
             }
           }}
-          onBlur={() => setErrors((current) => ({ ...current, name: validateName(name) }))}
+          onBlur={() =>
+            setErrors((current) => ({ ...current, name: validateName(name) }))
+          }
           error={errors.name}
           autoComplete="name"
           placeholder="Your full name"
@@ -171,7 +220,12 @@ export default function RegisterPage() {
               setErrors((current) => ({ ...current, email: undefined }))
             }
           }}
-          onBlur={() => setErrors((current) => ({ ...current, email: validateEmail(email) }))}
+          onBlur={() =>
+            setErrors((current) => ({
+              ...current,
+              email: validateEmail(email),
+            }))
+          }
           error={errors.email}
           autoComplete="email"
           placeholder="you@college.edu"
@@ -179,26 +233,31 @@ export default function RegisterPage() {
           required
         />
 
-        <PasswordField
-          id="register-password"
-          label="Password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value)
-            if (errors.password) {
-              setErrors((current) => ({ ...current, password: undefined }))
+        <div>
+          <PasswordField
+            id="register-password"
+            label="Password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              if (errors.password) {
+                setErrors((current) => ({ ...current, password: undefined }))
+              }
+            }}
+            onBlur={() =>
+              setErrors((current) => ({
+                ...current,
+                password: validatePassword(password),
+              }))
             }
-          }}
-          onBlur={() =>
-            setErrors((current) => ({ ...current, password: validatePassword(password) }))
-          }
-          error={errors.password}
-          hint="At least 8 characters, including one letter and one number."
-          autoComplete="new-password"
-          placeholder="Create a password"
-          disabled={submitting}
-          required
-        />
+            error={errors.password}
+            autoComplete="new-password"
+            placeholder="Create a password"
+            disabled={submitting}
+            required
+          />
+          <RequirementList requirements={passwordRequirements} />
+        </div>
 
         <PasswordField
           id="register-confirm-password"
@@ -207,7 +266,10 @@ export default function RegisterPage() {
           onChange={(event) => {
             setConfirmPassword(event.target.value)
             if (errors.confirmPassword) {
-              setErrors((current) => ({ ...current, confirmPassword: undefined }))
+              setErrors((current) => ({
+                ...current,
+                confirmPassword: undefined,
+              }))
             }
           }}
           onBlur={() =>
@@ -223,23 +285,27 @@ export default function RegisterPage() {
           required
         />
 
-        <button
+        <Button
           type="submit"
+          size="lg"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-70"
+          className="w-full"
         >
           {submitting ? (
             <>
               <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none"
                 aria-hidden="true"
               />
               Creating account…
             </>
           ) : (
-            'Create student account'
+            <>
+              Create student account
+              <Icon name="arrow" className="h-4 w-4" />
+            </>
           )}
-        </button>
+        </Button>
       </form>
 
       <p className="mt-5 text-xs leading-5 text-ink-muted">

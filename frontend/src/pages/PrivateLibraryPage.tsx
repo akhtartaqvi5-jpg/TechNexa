@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
-import DocumentProcessingBadge from '../components/DocumentProcessingBadge'
-import DocumentStatusBadge from '../components/DocumentStatusBadge'
+import Badge from '../components/Badge'
+import Button from '../components/Button'
+import Card from '../components/Card'
 import DownloadButton from '../components/DownloadButton'
 import { Icon } from '../components/Icons'
+import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import { buttonClasses } from '../components/buttonStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { useToast } from '../hooks/useToast'
 import { deletePrivateDocument, fetchMyLibrary } from '../services/documentsApi'
 import { ApiError } from '../services/http'
 import { getAccessToken } from '../services/tokenStorage'
@@ -20,33 +24,24 @@ import {
 
 function LibraryCard({
   document,
-  confirming,
-  deleting,
   onAskDelete,
-  onCancelDelete,
-  onConfirmDelete,
 }: {
   document: OwnerDocument
-  confirming: boolean
-  deleting: boolean
   onAskDelete: () => void
-  onCancelDelete: () => void
-  onConfirmDelete: () => void
 }) {
   return (
-    <article className="rounded-2xl border border-border bg-surface p-5">
+    <Card className="flex h-full min-w-0 flex-col p-5 transition-colors hover:border-border-strong">
       <div className="flex flex-wrap items-center gap-2">
-        <DocumentStatusBadge status={document.status} />
-        <DocumentProcessingBadge status={document.processing_status} />
-        <span className="rounded-full border border-border bg-surface-muted px-2.5 py-1 text-[11px] text-ink-muted">
-          {documentTypeLabels[document.document_type]}
-        </span>
-        <span className="rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-[11px] text-success">
+        <Badge tone="success" dot>
           Private
-        </span>
+        </Badge>
+        <Badge tone="neutral">{documentTypeLabels[document.document_type]}</Badge>
+        {document.exam_year && (
+          <Badge tone="neutral">Exam {document.exam_year}</Badge>
+        )}
       </div>
 
-      <h2 className="mt-3 text-base font-semibold text-ink">
+      <h2 className="mt-3 text-base leading-snug font-semibold break-words text-ink">
         <Link
           to={`/documents/${document.id}`}
           className="transition-colors hover:text-brand-strong"
@@ -55,7 +50,7 @@ function LibraryCard({
         </Link>
       </h2>
 
-      <p className="mt-1.5 text-sm text-ink-muted">
+      <p className="mt-1.5 text-sm break-words text-ink-muted">
         {document.subject ? (
           <Link
             to={`/subjects/${document.subject.id}`}
@@ -69,64 +64,90 @@ function LibraryCard({
         {document.unit ? ` · ${document.unit}` : ''}
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-ink-muted">
-        {document.branch && <span>{document.branch.code}</span>}
-        {document.semester && <span>Semester {document.semester.number}</span>}
-        <span>Uploaded {formatDate(document.uploaded_at)}</span>
-        <span>{formatFileSize(document.file_size)}</span>
-      </div>
+      {document.description && (
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-muted">
+          {document.description}
+        </p>
+      )}
 
-      <div className="mt-4 flex flex-wrap items-start gap-2">
+      <dl className="mt-4 grid gap-x-4 gap-y-2 border-t border-border pt-4 text-xs sm:grid-cols-2">
+        {document.branch && (
+          <div>
+            <dt className="text-ink-muted">Branch</dt>
+            <dd className="mt-0.5 font-medium text-ink">{document.branch.code}</dd>
+          </div>
+        )}
+        {document.semester && (
+          <div>
+            <dt className="text-ink-muted">Semester</dt>
+            <dd className="mt-0.5 font-medium text-ink">
+              Semester {document.semester.number}
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt className="text-ink-muted">Uploaded</dt>
+          <dd className="mt-0.5 font-medium text-ink">
+            {formatDate(document.uploaded_at)}
+          </dd>
+        </div>
+        {document.file_size !== null && (
+          <div>
+            <dt className="text-ink-muted">File size</dt>
+            <dd className="mt-0.5 font-medium text-ink">
+              {formatFileSize(document.file_size)}
+            </dd>
+          </div>
+        )}
+        {document.original_filename && (
+          <div className="sm:col-span-2">
+            <dt className="text-ink-muted">File</dt>
+            <dd className="mt-0.5 font-medium break-all text-ink">
+              {document.original_filename}
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      <div className="mt-auto flex flex-wrap items-start gap-2 border-t border-border pt-4">
         <Link
           to={`/documents/${document.id}`}
-          className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted"
+          className={buttonClasses({
+            variant: 'secondary',
+            size: 'sm',
+            className: 'min-h-9 px-3 text-xs',
+          })}
         >
-          <Icon name="search" className="h-3.5 w-3.5" />
+          <Icon name="eye" className="h-3.5 w-3.5" />
           Preview
         </Link>
         <DownloadButton
           documentId={document.id}
           filename={document.original_filename}
           label="Download"
-          className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
+          className={buttonClasses({
+            variant: 'secondary',
+            size: 'sm',
+            className: 'min-h-9 px-3 text-xs',
+          })}
         />
-
-        {confirming ? (
-          <span className="flex flex-wrap items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-1.5">
-            <span className="text-xs text-ink">Delete this file?</span>
-            <button
-              type="button"
-              onClick={onConfirmDelete}
-              disabled={deleting}
-              className="rounded bg-danger px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-danger/90 disabled:opacity-60"
-            >
-              {deleting ? 'Deleting…' : 'Yes, delete'}
-            </button>
-            <button
-              type="button"
-              onClick={onCancelDelete}
-              disabled={deleting}
-              className="text-xs font-semibold text-ink transition-colors hover:text-ink"
-            >
-              Cancel
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={onAskDelete}
-            className="inline-flex items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2 text-xs font-semibold text-danger transition-colors hover:bg-danger/10"
-          >
-            Delete
-          </button>
-        )}
+        <Button
+          variant="danger"
+          size="sm"
+          onClick={onAskDelete}
+          className="min-h-9 px-3 text-xs"
+        >
+          <Icon name="trash" className="h-3.5 w-3.5" />
+          Delete
+        </Button>
       </div>
-    </article>
+    </Card>
   )
 }
 
 export default function PrivateLibraryPage() {
   const token = getAccessToken()
+  const { showToast } = useToast()
   const [confirmingId, setConfirmingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -143,6 +164,17 @@ export default function PrivateLibraryPage() {
     [token],
   )
 
+  const confirmingDocument =
+    data?.items.find((document) => document.id === confirmingId) ?? null
+
+  const closeDeleteDialog = () => {
+    if (deletingId !== null) {
+      return
+    }
+    setConfirmingId(null)
+    setActionError(null)
+  }
+
   const handleDelete = async (documentId: number) => {
     if (!token || deletingId !== null) {
       return
@@ -154,6 +186,7 @@ export default function PrivateLibraryPage() {
     try {
       await deletePrivateDocument(documentId, token)
       setConfirmingId(null)
+      showToast('File deleted from your private library.', 'success')
       reload()
     } catch (deleteError) {
       setActionError(getErrorMessage(deleteError))
@@ -167,43 +200,60 @@ export default function PrivateLibraryPage() {
       <PageHeader
         eyebrow="Private library"
         title="Your personal study library"
-        description="Private uploads are visible only to you and authorized administrators. They never appear in the shared repository or public search."
+        description="Keep notes and files that are just for you. Private uploads never appear in the shared repository or public search."
         crumbs={[{ label: 'Home', to: '/' }, { label: 'Private library' }]}
       >
-        <Link
-          to="/upload"
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand"
-        >
-          <Icon name="arrow" className="h-4 w-4" />
+        <Link to="/upload" className={buttonClasses({ variant: 'primary' })}>
+          <Icon name="upload" className="h-4 w-4" />
           Upload a private file
         </Link>
       </PageHeader>
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        {actionError && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-success/30 bg-success-soft px-4 py-3.5 sm:px-5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-success">
+            <Icon name="book" className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">
+              Only you can access the resources in your private library.
+            </p>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">
+              They are never shown in public search, the shared repository, or
+              another student's account.
+            </p>
+          </div>
+        </div>
+
+        {actionError && confirmingId === null && (
           <div
-            className="mb-5 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
+            className="mb-5 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
             role="alert"
           >
-            {actionError}
+            <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="leading-6">{actionError}</span>
           </div>
         )}
 
         {loading && <LoadingState label="Loading your private library…" />}
 
-        {!loading && error && <ErrorState message={error} onRetry={reload} />}
+        {!loading && error && (
+          <ErrorState
+            message={error}
+            onRetry={reload}
+            backTo="/upload"
+            backLabel="Upload a private file"
+          />
+        )}
 
         {!loading && !error && data && data.items.length === 0 && (
           <EmptyState
             icon="book"
             title="Your private library is empty"
-            description="Upload notes or files with Private visibility to keep them in your personal library. Only you can view or download them."
+            description="Choose Private when uploading a file to keep it here. Only you can open it, and it never appears in public search."
             action={
-              <Link
-                to="/upload"
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand"
-              >
-                <Icon name="arrow" className="h-4 w-4" />
+              <Link to="/upload" className={buttonClasses({ variant: 'primary' })}>
+                <Icon name="upload" className="h-4 w-4" />
                 Upload a private file
               </Link>
             }
@@ -218,22 +268,18 @@ export default function PrivateLibraryPage() {
                 private {data.total === 1 ? 'document' : 'documents'}
               </p>
               <p className="text-xs text-ink-muted">
-                Only you can open these files
+                Not visible to other students
               </p>
             </div>
             <ul className="grid gap-4 lg:grid-cols-2">
               {data.items.map((document) => (
-                <li key={document.id}>
+                <li key={document.id} className="min-w-0">
                   <LibraryCard
                     document={document}
-                    confirming={confirmingId === document.id}
-                    deleting={deletingId === document.id}
                     onAskDelete={() => {
                       setConfirmingId(document.id)
                       setActionError(null)
                     }}
-                    onCancelDelete={() => setConfirmingId(null)}
-                    onConfirmDelete={() => handleDelete(document.id)}
                   />
                 </li>
               ))}
@@ -241,6 +287,67 @@ export default function PrivateLibraryPage() {
           </>
         )}
       </section>
+
+      <Modal
+        open={confirmingDocument !== null}
+        onClose={closeDeleteDialog}
+        title="Delete this private file?"
+        description={
+          confirmingDocument
+            ? `“${confirmingDocument.title}” will be removed from your private library.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={closeDeleteDialog}
+              disabled={deletingId !== null}
+            >
+              Keep file
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (confirmingDocument) {
+                  handleDelete(confirmingDocument.id)
+                }
+              }}
+              disabled={deletingId !== null}
+            >
+              {deletingId !== null ? (
+                <>
+                  <span
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-danger/30 border-t-danger motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                  Deleting…
+                </>
+              ) : (
+                <>
+                  <Icon name="trash" className="h-4 w-4" />
+                  Delete file
+                </>
+              )}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <p className="text-sm leading-6 text-ink-muted">
+            This removes the file from your library and from any direct link you
+            have saved. It cannot be undone.
+          </p>
+          {actionError && (
+            <p
+              className="rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger"
+              role="alert"
+            >
+              {actionError}
+            </p>
+          )}
+        </div>
+      </Modal>
     </>
   )
 }
