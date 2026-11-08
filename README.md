@@ -2,20 +2,23 @@
 
 **Smarter Preparation. Stronger Engineering.**
 
-TechNexa is a learning platform for engineering students. It is being built to
-bring previous year question papers (PYQs), study notes, smart document search,
-handwritten notes recognition, frequently-asked-question analysis, and grounded
-answer retrieval into one focused workspace.
+TechNexa is a learning platform for engineering students. It brings previous
+year question papers (PYQs), study notes, and a catalogue search over subject
+names, subject codes, and document titles into one focused workspace. Future
+phases explore full-text search over extracted text, handwriting recognition,
+frequently-asked-question analysis, and grounded answer retrieval.
 
-> **Project status: Phase 5A — Local text extraction, OCR, and page-level indexing.**
+> **Project status: Phase 8 — Search, discovery, and release corrections.**
 > The project has a React frontend, a FastAPI backend, an initialized SQLite
 > schema, student registration, JWT sign-in, role-based authorization, a
 > browsable academic catalogue, safe public document metadata, admin-only
-> catalogue management, secure PDF/image uploads, administrator moderation,
-> public inline viewing, protected downloads, owner-only private libraries,
-> and a local page-by-page text extraction and OCR pipeline.
-> Semantic search, handwriting recognition, AI features, and deployment are
-> intentionally **not** implemented yet.
+> catalogue management, secure PDF/image uploads, administrator moderation
+> with pending, approved, rejected, and removed queues, public inline viewing,
+> protected downloads, owner-only private libraries, paginated student and
+> admin lists, URL-shareable repository and subject filters, and a local
+> page-by-page text extraction and OCR pipeline.
+> Semantic search over extracted text, handwriting recognition, AI answer
+> generation, and deployment are intentionally **not** implemented yet.
 
 ---
 
@@ -23,23 +26,30 @@ answer retrieval into one focused workspace.
 
 Engineering students usually gather study material across chats, drives, and
 photocopied notes. TechNexa aims to replace that scattered workflow with an
-organized library and search that understands documents.
+organized library and a clear catalogue search.
 
 Available now:
 
 - Previous Year Question Papers, organized by branch, semester, and subject.
 - A study notes repository for notes, reference material, and revision sheets.
+- Catalogue search over subject names, subject codes, and document titles, with
+  links from homepage results to the full subject and repository lists.
+- URL-shareable repository filters (branch, semester, subject, document type,
+  exam year, title search, and page) plus URL-synced subject search and page.
 - Secure PDF/JPG/PNG uploads with validation, hashing, and duplicate checks.
 - Student accounts with personal private libraries.
-- Admin moderation with approval, rejection, removal, and preserved history.
-- Public inline viewing of approved shared documents.
+- Paginated My Contributions, Private Library, and admin moderation lists.
+- Admin moderation with pending, approved, rejected, and removed queues,
+  approval, rejection, removal, and preserved history.
+- Public inline viewing of approved shared documents, plus owner preview of
+  the owner's own pending, approved, or rejected uploads.
 - Protected downloads for signed-in students.
 - Local page-level text extraction with PyMuPDF and Tesseract OCR for scanned
   PDFs and images, including confidence and review flags.
 
 Planned for later phases:
 
-- Smart search across every uploaded document.
+- Full-text search across extracted page text.
 - A locally runnable handwriting-recognition model for handwritten English.
 - Frequently asked question analysis for exam-focused revision.
 - Answer retrieval grounded in notes and trusted educational sources.
@@ -110,6 +120,7 @@ TechNexa/
 │   │   ├── test_health.py         # Health regression tests
 │   │   ├── test_auth.py           # Auth, token, and role tests
 │   │   ├── test_catalogue.py      # Catalogue, authorization, visibility
+│   │   ├── test_config.py         # CORS configuration parsing and middleware
 │   │   ├── test_documents.py      # Uploads, moderation, permissions
 │   │   └── test_processing.py     # Extraction, OCR, lifecycle, permissions
 │   ├── data/                      # Created automatically; holds technexa.db
@@ -237,6 +248,7 @@ The same applies to npm: use `npm.cmd` if `npm.ps1` is blocked.
 | Variable                     | Required        | Default   | Purpose                                      |
 | ---------------------------- | --------------- | --------- | -------------------------------------------- |
 | `APP_ENV`                    | No              | development | `development` or `production`.             |
+| `CORS_ORIGINS`               | Production yes  | localhost | Comma-separated exact frontend origins.      |
 | `JWT_SECRET_KEY`             | Production yes  | —         | Random signing secret, at least 32 chars.    |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`| No              | 60        | Access-token lifetime, 5–1440 minutes.       |
 | `DATABASE_URL`               | No              | SQLite    | Overrides the SQLite database location.      |
@@ -258,6 +270,12 @@ In development, leaving `JWT_SECRET_KEY` empty uses an ephemeral random secret
 and logs a warning; existing sessions end when the server restarts. With
 `APP_ENV=production`, startup fails if the secret is missing, shorter than 32
 characters, or a known placeholder value.
+
+`CORS_ORIGINS` accepts a comma-separated list of exact origins such as
+`https://app.example.edu,https://admin.example.edu`. When unset in development,
+the API allows `http://localhost:5173` and `http://127.0.0.1:5173`. With
+`APP_ENV=production`, `CORS_ORIGINS` must be set explicitly. Wildcards,
+credentials, paths, queries, and fragments are rejected.
 
 ## API endpoints
 
@@ -320,6 +338,10 @@ Admin document moderation (all require an admin Bearer JWT):
 `document_type`, `exam_year`, `q`, `page`, and `page_size`. List responses use
 the shape `{"items": [...], "total": 0, "page": 1, "page_size": 20}`.
 
+The repository and subject pages keep their search, filters, and current page
+in the URL. Refreshing, using browser back/forward, or sharing the URL restores
+the same view. Invalid URL parameters fall back to safe defaults.
+
 ### Catalogue and repository behaviour
 
 - Public catalogue endpoints need no authentication.
@@ -354,17 +376,21 @@ the shape `{"items": [...], "total": 0, "page": 1, "page_size": 20}`.
 - **Private uploads** are immediately `approved` for the owner and are excluded
   from shared moderation and all public listings.
 - **Public viewing:** guests may view approved shared PDFs/images inline through
-  `GET /api/documents/{id}/view`. Pending, rejected, removed, and private files
-  return `404`.
+  `GET /api/documents/{id}/view`. An authenticated owner may also preview their
+  own pending, approved, or rejected upload through the same endpoint. Removed
+  documents and every other pending, rejected, private, or removed file return
+  `404`.
 - **Downloads:** `GET /api/documents/{id}/download` always requires a valid
   student or admin token. Guests receive `401`; the frontend redirects them to
-  login and returns them to the original page afterwards.
+  login and returns them to the original page afterwards. Owner preview does not
+  change the download policy: pending and rejected uploads are not downloadable.
 - **Private access:** only the owner or an administrator may view, preview, or
   download a private document. Other students receive `404` even if they guess
   the document ID.
 - **Moderation:** approving records the approver and timestamp. Rejection and
   removal require a 3–500 character reason. Every action is appended to
-  `document_moderation_logs`; history is never overwritten.
+  `document_moderation_logs`; history is never overwritten. The admin interface
+  exposes pending, approved, rejected, and removed queues with pagination.
 - **Owner deletion:** only a private document can be soft-deleted by its owner.
   The file is removed from disk, the row is retained with `status="removed"`,
   and the reason is set to `Deleted by the owner.`
@@ -588,7 +614,8 @@ endpoint, not the Phase 4 admin dashboard.
   clears the session when any authenticated request returns `401`. A session is
   re-verified with `GET /api/auth/me` on page load.
 - **CSRF:** no CSRF token is required because the API does not use cookies for
-  authentication. CORS is restricted to the two local frontend origins.
+  authentication. CORS allows only the exact origins configured in
+  `CORS_ORIGINS`; development defaults to the local Vite origins.
 
 **Trade-off:** `sessionStorage` is readable by JavaScript, so a successful XSS
 attack could steal the token. An HttpOnly `Secure` `SameSite` cookie would reduce
@@ -634,7 +661,9 @@ stored role.
   validation errors never echo passwords.
 - Secrets come from environment variables. Production fails safely on a
   missing or weak JWT secret.
-- CORS allows only `http://localhost:5173` and `http://127.0.0.1:5173`.
+- CORS allows only exact origins from `CORS_ORIGINS`. Development defaults to
+  the two local Vite origins; production requires an explicit list. Wildcards,
+  credentials, paths, queries, and fragments are rejected.
 - Passwords are not written to logs; request bodies are not logged.
 - SQLAlchemy parameterized queries and a per-request session.
 - Auth pages prevent duplicate submissions and validate on the client, while
@@ -732,6 +761,7 @@ Routes:
 | `/branches`                                       | Branch browsing  | Public                                      |
 | `/branches/:branchId`                             | Semester choice  | Public                                      |
 | `/branches/:branchId/semesters/:semesterId`       | Subject browsing | Public                                      |
+| `/subjects`                                       | Subject search   | Public                                      |
 | `/subjects/:subjectId`                            | Subject detail   | Public                                      |
 | `/repository`                                     | Repository       | Public                                      |
 | `/documents/:documentId`                          | Document detail  | Public for approved shared; owner/admin for private |
@@ -747,7 +777,16 @@ The catalogue journey is **Home → Branch → Semester → Subject → Resource
 Each page loads real API data and shows dedicated loading, error, and empty
 states. The subject page displays “No resources available yet” when a subject
 has no approved shared resources. The repository supports branch, semester,
-subject, document type, exam year, title search, and pagination filters.
+subject, document type, exam year, title search, and pagination filters. Both
+the repository and subject pages keep their filters and page in the URL, so
+refresh, back/forward, and copied links restore the same view.
+
+Homepage search uses the existing public subject and document endpoints. It
+searches subject names, subject codes, and document titles only; it does not
+search document contents, OCR text, or arbitrary topics. Results are shown as
+separate subject and document groups with links to the full `/subjects?q=…`
+and `/repository?q=…` lists.
+
 `useApiQuery` aborts stale requests, and keyed result components reset the
 loading state when filters or route parameters change.
 
@@ -761,9 +800,12 @@ the session on `401`. Login and registration include inline validation,
 show/hide password controls, loading states, duplicate-submit prevention, and
 success/error feedback.
 
-The homepage still includes the **Backend API** status row. It calls
-`GET /api/health` and shows **Connected**, or **Unavailable** with a **Retry**
-button. The request times out after 5 seconds and errors never break the page.
+The homepage presents a hero search, branch quick start, resource shortcuts, a
+how-it-works section, a contribution call to action, and an about section. The
+hero search calls the existing public subject and document endpoints and shows
+top matches with links to the full result lists. It searches subject names,
+subject codes, and document titles only.
+
 To point the frontend at a different backend URL, create `frontend/.env`
 (ignored by Git):
 
@@ -781,8 +823,9 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Phase 5A brings the total to **93 tests**: 13 auth tests, 5 health regression
-tests, 18 catalogue/repository tests, 33 document tests, and 24 processing tests.
+Phase 8 brings the total to **114 backend tests**: 13 auth tests, 5 health
+regression tests, 18 catalogue/repository tests, 36 document tests, 24
+processing tests, and 18 CORS/configuration tests.
 
 The auth, health, and catalogue suites remain unchanged and act as regression
 coverage for earlier phases. They cover registration, login, tokens, and roles;
@@ -790,7 +833,7 @@ the health and database probes; public branch, semester, and subject listings;
 subject filtering; admin catalogue CRUD; duplicate codes and semester numbers;
 authorization denial; deletion protection; and public document visibility.
 
-The 33 document tests cover:
+The 36 document tests cover:
 
 - Upload validation: allowed PDF/JPEG/PNG signatures, rejected extension/MIME
   mismatches, corrupt or truncated files, oversized files, unsafe filenames,
@@ -803,6 +846,8 @@ The 33 document tests cover:
 - Permissions: guests can view approved shared files but receive `401` for
   downloads; students can download approved shared files; students cannot read,
   preview, download, or delete another student's private document by ID;
+  owners can preview their own pending or rejected uploads but cannot download
+  them; removed documents stay unavailable to everyone except administrators;
   private libraries are owner-only; admins can preview and download any status.
 - Private lifecycle: private uploads are immediately approved for the owner,
   excluded from public listings and moderation, and owner soft-deletion removes
@@ -826,15 +871,27 @@ The 24 Phase 5A processing tests cover:
 - The handwriting interface raising an explicit unavailable error instead of
   returning invented text.
 
+The 18 Phase 8 configuration tests cover:
+
+- Default localhost CORS origins in development and explicit origins in
+  production.
+- Comma-separated parsing, whitespace trimming, and duplicate removal.
+- Rejection of wildcard, credentialed, path, query, fragment, and malformed
+  origins.
+- CORS middleware allowing a configured origin and rejecting an unknown one.
+
 Frontend checks:
 
 ```powershell
 cd frontend
 npm.cmd run lint
+npm.cmd run test
 npm.cmd run build
 ```
 
-The production build is written to `frontend/dist/`.
+`npm run test` uses Node's built-in test runner for the extracted URL,
+pagination, search-link, and moderation-tab helpers. It does not require an
+additional test framework. The production build is written to `frontend/dist/`.
 
 Manual browser verification for Phase 4B–4C used a temporary database and a
 backend on port `8001`, so the real development database was never touched. It
@@ -970,6 +1027,72 @@ Not implemented (reserved for later phases):
 - Rate limiting, refresh tokens, password reset, email verification, or OAuth.
 - Deployment configuration.
 
+## Phase 8 scope
+
+Implemented:
+
+- Homepage search placeholder and helper text now describe the actual search:
+  subject names, subject codes, and document titles.
+- Homepage results separate subjects and documents, show API-backed counts,
+  and link to full `/subjects?q=…` and `/repository?q=…` result lists.
+- Repository filters (branch, semester, subject, document type, exam year,
+  title search) and page are synchronized with the URL. Refresh, back/forward,
+  and copied links restore the same view; invalid values fall back safely.
+- Subject search and page are synchronized with the URL on the semester subject
+  page and on the new all-subject search page.
+- My Contributions, Private Library, and admin moderation use backend
+  pagination with Previous/Next controls, current page, totals, and clamped
+  pages after deletions or status changes.
+- Admin moderation exposes pending, approved, rejected, and removed queues.
+- Owners can preview their own pending, approved, or rejected uploads. Downloads
+  remain restricted, removed documents stay unavailable, and other students and
+  guests still receive `404`.
+- CORS origins are read from the `CORS_ORIGINS` environment variable with
+  development localhost defaults, production requirements, and strict origin
+  validation.
+
+Not implemented in Phase 8:
+
+- Semantic search, vector databases, embeddings, LangChain, Ollama, AI answer
+  generation, or OCR topic search.
+- Full-text indexing or search over extracted page text.
+- A new global search API or search architecture.
+- Authentication redesign, cookie-based JWT storage, or token revocation.
+- Malware scanning, Alembic migration adoption, or deployment.
+
+### Manual verification
+
+Phase 8 was checked in a browser against an isolated temporary SQLite database
+and uploads directory. The backend ran on `127.0.0.1:8001` and the Vite
+development server on `127.0.0.1:5173`; the real development database and
+uploads were not used.
+
+Verified in the browser:
+
+- The homepage placeholder reads “Search subjects, codes or document titles”,
+  the helper text describes the real scope, and searches return separate
+  subject and document groups with links to `/subjects?q=…` and
+  `/repository?q=…`.
+- Repository filters update the URL immediately, reset pagination, and survive
+  refresh and browser back/forward. Pagination adds `page=…` without dropping
+  the active filters. Invalid branch, semester, subject, type, year, and page
+  values fall back to safe defaults.
+- The all-subject page and the semester subject page keep `q` and `page` in the
+  URL and restore them on reload.
+- My Contributions, Private Library, and admin moderation show real totals and
+  Previous/Next controls, with the expected items on each page.
+- Admin moderation exposes pending, approved, rejected, and removed queues with
+  their own counts, lists, and pagination.
+- An owner can preview an own pending or rejected upload inline. The same owner
+  receives `404` for an own removed document, and a guest or another student
+  receives `404` for a pending upload. Owner downloads of pending uploads remain
+  `404`, while administrators can preview and download any status.
+- Live CORS responses include `Access-Control-Allow-Origin` only for a
+  configured origin and omit it for an unknown origin.
+- The homepage, repository, subjects, My Contributions, Private Library, and
+  admin moderation pages showed no horizontal overflow at 320, 375, 390, 768,
+  1024, 1280, and 1440 CSS pixels.
+
 ## Roadmap
 
 1. **Phase 1 — Frontend foundation** ✅ React + TypeScript + Vite, Tailwind,
@@ -988,8 +1111,15 @@ Not implemented (reserved for later phases):
 7. **Phase 5A — Text extraction, OCR, and page-level indexing** ✅ Local
    PyMuPDF extraction, Tesseract OCR fallback, page-level storage, processing
    lifecycle, owner/admin inspection, and reprocessing.
-8. **Phase 5B — Search and insights** Smart search over extracted text,
-   frequently asked analysis, and grounded answer retrieval.
+8. **Phases 5–7 — Human-centered redesign** ✅ Warm academic design foundation,
+   homepage, academic navigation, document experience, account, upload,
+   library, and moderation flows.
+9. **Phase 8 — Search, discovery, and release corrections** ✅ Homepage search
+   wording and navigation, URL-synced repository and subject filters,
+   pagination for student and admin lists, rejected/removed admin queues,
+   owner preview policy, and environment-configurable CORS.
+10. **Future — Search and insights** Full-text search over extracted text,
+    frequently asked analysis, and grounded answer retrieval. Not implemented.
 
 ## License
 

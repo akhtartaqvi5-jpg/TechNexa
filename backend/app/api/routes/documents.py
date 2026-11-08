@@ -5,6 +5,8 @@ Visibility rules:
 - Public: approved documents with ``shared`` or legacy ``public`` visibility.
 - Authenticated students: approved shared downloads plus their own approved
   private documents.
+- Owners: inline preview of their own pending, approved, or rejected uploads.
+  Removed documents stay unavailable even to their owner.
 - Administrators: any document, for moderation and system management.
 - Pending, rejected, and removed documents are never public.
 """
@@ -188,12 +190,12 @@ def _can_view(document: Document, current_user: User | None) -> bool:
         return True
     if document.status == PUBLIC_STATUS and document.visibility in PUBLIC_VISIBILITIES:
         return True
-    return bool(
-        current_user is not None
-        and document.visibility == "private"
-        and document.status == PUBLIC_STATUS
-        and document.owner_id == current_user.id
-    )
+    if current_user is not None and document.owner_id == current_user.id:
+        # Owners may inspect their own upload while it is pending or rejected.
+        # Removed documents remain unavailable, and this never grants access to
+        # another student or to guests.
+        return document.status != "removed"
+    return False
 
 
 def _can_download(document: Document, current_user: User) -> bool:

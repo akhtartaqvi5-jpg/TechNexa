@@ -14,6 +14,7 @@ import RegisterPage from './pages/RegisterPage'
 import RepositoryPage from './pages/RepositoryPage'
 import SemestersPage from './pages/SemestersPage'
 import SubjectDetailPage from './pages/SubjectDetailPage'
+import SubjectSearchPage from './pages/SubjectSearchPage'
 import SubjectsPage from './pages/SubjectsPage'
 import UploadResourcePage from './pages/UploadResourcePage'
 
@@ -30,6 +31,7 @@ function App() {
             path="/branches/:branchId/semesters/:semesterId"
             element={<SubjectsPage />}
           />
+          <Route path="/subjects" element={<SubjectSearchPage />} />
           <Route path="/subjects/:subjectId" element={<SubjectDetailPage />} />
           <Route path="/repository" element={<RepositoryPage />} />
           <Route path="/documents/:documentId" element={<DocumentDetailPage />} />

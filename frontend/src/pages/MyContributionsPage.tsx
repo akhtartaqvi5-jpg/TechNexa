@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
 import Badge from '../components/Badge'
@@ -5,6 +6,7 @@ import Card from '../components/Card'
 import DocumentStatusBadge from '../components/DocumentStatusBadge'
 import { Icon } from '../components/Icons'
 import PageHeader from '../components/PageHeader'
+import Pagination from '../components/Pagination'
 import { buttonClasses } from '../components/buttonStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { fetchMyUploads } from '../services/documentsApi'
@@ -20,6 +22,8 @@ import {
   formatDate,
   formatFileSize,
 } from '../utils/documentFormat'
+
+const PAGE_SIZE = 20
 
 const statusGuidance: Record<
   DocumentStatus,
@@ -206,6 +210,7 @@ function ContributionCard({ document }: { document: OwnerDocument }) {
 
 export default function MyContributionsPage() {
   const token = getAccessToken()
+  const [page, setPage] = useState(1)
 
   const { data, error, loading, reload } = useApiQuery<
     DocumentPage<OwnerDocument>
@@ -214,9 +219,9 @@ export default function MyContributionsPage() {
       if (!token) {
         return Promise.reject(new ApiError(401, 'Authentication required.'))
       }
-      return fetchMyUploads(token, signal)
+      return fetchMyUploads(token, signal, page, PAGE_SIZE)
     },
-    [token],
+    [token, page],
   )
 
   return (
@@ -277,6 +282,13 @@ export default function MyContributionsPage() {
                 </li>
               ))}
             </ul>
+
+            <Pagination
+              page={data.page}
+              total={data.total}
+              pageSize={data.page_size}
+              onPageChange={setPage}
+            />
           </>
         )}
       </section>

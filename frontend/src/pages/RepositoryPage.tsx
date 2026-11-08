@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
@@ -21,19 +21,14 @@ import type {
   Semester,
   Subject,
 } from '../types/catalogue'
+import {
+  pageParam,
+  readExamYear,
+  readRepositoryState,
+  withParamUpdates,
+} from '../utils/searchParams'
 
 const PAGE_SIZE = 12
-const DOCUMENT_TYPES: DocumentType[] = [
-  'pyq',
-  'notes',
-  'assignment',
-  'other',
-  'reference',
-]
-
-function isDocumentType(value: string | null): value is DocumentType {
-  return value !== null && (DOCUMENT_TYPES as string[]).includes(value)
-}
 
 type RepositoryFilters = {
   branchId: number
@@ -149,29 +144,39 @@ function RepositoryResults({
 }
 
 export default function RepositoryPage() {
-  const [searchParams] = useSearchParams()
-  const initialQuery = searchParams.get('q') ?? ''
-  const initialType = searchParams.get('document_type')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const {
+    branchId,
+    semesterId,
+    subjectId,
+    documentType,
+    examYear,
+    q,
+    page,
+  } = readRepositoryState(searchParams)
 
-  const [branchId, setBranchId] = useState(
-    searchParams.get('branch_id') ?? '',
-  )
-  const [semesterId, setSemesterId] = useState(
-    searchParams.get('semester_id') ?? '',
-  )
-  const [subjectId, setSubjectId] = useState(
-    searchParams.get('subject_id') ?? '',
-  )
-  const [documentType, setDocumentType] = useState<DocumentType | ''>(
-    isDocumentType(initialType) ? initialType : '',
-  )
-  const [examYearInput, setExamYearInput] = useState(
-    searchParams.get('exam_year') ?? '',
-  )
-  const [examYear, setExamYear] = useState(searchParams.get('exam_year') ?? '')
-  const [searchInput, setSearchInput] = useState(initialQuery)
-  const [q, setQ] = useState(initialQuery)
-  const [page, setPage] = useState(1)
+  const [searchInput, setSearchInput] = useState(q)
+  const [examYearInput, setExamYearInput] = useState(examYear)
+
+  useEffect(() => {
+    // Keep the draft input in sync when browser back/forward changes the URL.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setSearchInput(q)
+  }, [q])
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    setExamYearInput(examYear)
+  }, [examYear])
+
+  const updateParams = (
+    updates: Record<string, string | null | undefined>,
+    resetPage = true,
+  ) => {
+    setSearchParams((current) =>
+      withParamUpdates(current, updates, { resetPage }),
+    )
+  }
 
   const options = useApiQuery<FilterOptions>(
     (signal) =>
@@ -204,34 +209,27 @@ export default function RepositoryPage() {
   }
 
   const resetFilters = () => {
-    setBranchId('')
-    setSemesterId('')
-    setSubjectId('')
-    setDocumentType('')
-    setExamYearInput('')
-    setExamYear('')
-    setSearchInput('')
-    setQ('')
-    setPage(1)
+    setSearchParams(new URLSearchParams())
   }
 
   const handleBranchChange = (value: string) => {
-    setBranchId(value)
-    setSubjectId('')
-    setPage(1)
+    updateParams({ branch_id: value || null, subject_id: null })
   }
 
   const handleSemesterChange = (value: string) => {
-    setSemesterId(value)
-    setSubjectId('')
-    setPage(1)
+    updateParams({ semester_id: value || null, subject_id: null })
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setQ(searchInput.trim())
-    setExamYear(examYearInput.trim())
-    setPage(1)
+    updateParams({
+      q: searchInput.trim().slice(0, 200) || null,
+      exam_year: readExamYear(examYearInput) || null,
+    })
+  }
+
+  const handlePageChange = (nextPage: number) => {
+    updateParams({ page: pageParam(nextPage) }, false)
   }
 
   const hasFilters =
@@ -306,10 +304,9 @@ export default function RepositoryPage() {
               Subject
               <select
                 value={subjectId}
-                onChange={(event) => {
-                  setSubjectId(event.target.value)
-                  setPage(1)
-                }}
+                onChange={(event) =>
+                  updateParams({ subject_id: event.target.value || null })
+                }
                 disabled={subjectOptions.loading}
                 className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none disabled:opacity-60"
               >
@@ -328,10 +325,9 @@ export default function RepositoryPage() {
               Document type
               <select
                 value={documentType}
-                onChange={(event) => {
-                  setDocumentType(event.target.value as DocumentType | '')
-                  setPage(1)
-                }}
+                onChange={(event) =>
+                  updateParams({ document_type: event.target.value || null })
+                }
                 className="w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
               >
                 <option value="">All types</option>
@@ -395,7 +391,7 @@ export default function RepositoryPage() {
             key={`${branchId}|${semesterId}|${subjectId}|${documentType}|${examYear}|${q}|${page}`}
             filters={filters}
             page={page}
-            onPageChange={setPage}
+            onPageChange={handlePageChange}
             onReset={resetFilters}
           />
         </div>

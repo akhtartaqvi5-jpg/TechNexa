@@ -155,7 +155,7 @@ export default function HomePage() {
                 }}
                 onSubmit={handleSearch}
                 onClear={handleClear}
-                placeholder="Search a subject, paper or topic"
+                placeholder="Search subjects, codes or document titles"
                 submitLabel="Search"
               />
               {queryError ? (

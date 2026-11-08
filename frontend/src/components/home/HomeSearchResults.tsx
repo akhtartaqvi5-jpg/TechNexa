@@ -14,6 +14,10 @@ import type {
   Subject,
 } from '../../types/catalogue'
 import { documentTypeLabels } from '../../utils/documentFormat'
+import {
+  buildRepositorySearchUrl,
+  buildSubjectSearchUrl,
+} from '../../utils/searchParams'
 
 const SUBJECT_LIMIT = 4
 const DOCUMENT_LIMIT = 6
@@ -133,13 +137,6 @@ export default function HomeSearchResults({ query }: { query: string }) {
                 Results for &ldquo;{query}&rdquo;
               </h2>
             </div>
-            <Link
-              to={`/repository?q=${encodeURIComponent(query)}`}
-              className={buttonClasses({ variant: 'secondary', size: 'sm' })}
-            >
-              Open in repository
-              <Icon name="arrow" className="h-3.5 w-3.5" />
-            </Link>
           </div>
 
           <p className="sr-only" role="status" aria-live="polite">
@@ -227,13 +224,25 @@ export default function HomeSearchResults({ query }: { query: string }) {
                   </GroupEmpty>
                 )}
 
-                <Link
-                  to="/branches"
-                  className="mt-3 inline-flex items-center gap-1.5 rounded text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
-                >
-                  Browse all subjects
-                  <Icon name="arrow" className="h-3.5 w-3.5" />
-                </Link>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {(subjects.data?.total ?? 0) > 0 && (
+                    <Link
+                      to={buildSubjectSearchUrl(query)}
+                      className="inline-flex items-center gap-1.5 rounded text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
+                    >
+                      See all {subjects.data?.total} matching{' '}
+                      {subjects.data?.total === 1 ? 'subject' : 'subjects'}
+                      <Icon name="arrow" className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  <Link
+                    to="/branches"
+                    className="inline-flex items-center gap-1.5 rounded text-xs font-semibold text-ink-muted transition-colors hover:text-brand"
+                  >
+                    Browse the catalogue
+                    <Icon name="arrow" className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
 
               <div>
@@ -318,13 +327,25 @@ export default function HomeSearchResults({ query }: { query: string }) {
                   </GroupEmpty>
                 )}
 
-                <Link
-                  to={`/repository?q=${encodeURIComponent(query)}`}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
-                >
-                  See all matching resources
-                  <Icon name="arrow" className="h-3.5 w-3.5" />
-                </Link>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {(documents.data?.total ?? 0) > 0 && (
+                    <Link
+                      to={buildRepositorySearchUrl(query)}
+                      className="inline-flex items-center gap-1.5 rounded text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
+                    >
+                      See all {documents.data?.total} matching{' '}
+                      {documents.data?.total === 1 ? 'resource' : 'resources'}
+                      <Icon name="arrow" className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  <Link
+                    to="/repository"
+                    className="inline-flex items-center gap-1.5 rounded text-xs font-semibold text-ink-muted transition-colors hover:text-brand"
+                  >
+                    Browse the repository
+                    <Icon name="arrow" className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
             </div>
           )}

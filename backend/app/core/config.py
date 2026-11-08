@@ -10,6 +10,7 @@ import os
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
@@ -35,6 +36,13 @@ INSECURE_SECRETS = {
     "technexa-secret",
     "your-secret-key",
 }
+
+# Local Vite development origins. Production deployments must provide their
+# frontend origin explicitly through CORS_ORIGINS.
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+)
 
 
 def _load_jwt_secret() -> str:
@@ -105,6 +113,71 @@ def _load_uploads_dir() -> Path:
     if raw_value:
         return Path(raw_value).expanduser().resolve()
     return (BACKEND_DIR / "uploads").resolve()
+
+
+def _validate_cors_origin(origin: str) -> str:
+    """Validate and normalise one exact CORS origin.
+
+    Only scheme, host, and optional port are accepted. Wildcards, credentials,
+    paths, queries, and fragments are rejected so an environment variable
+    cannot accidentally allow an arbitrary or credentialed wildcard origin.
+    """
+    if not origin or any(character.isspace() for character in origin):
+        raise RuntimeError("CORS_ORIGINS contains an invalid origin.")
+
+    if "*" in origin:
+        raise RuntimeError(
+            "CORS_ORIGINS must list exact origins; wildcard origins are not allowed."
+        )
+
+    try:
+        parsed = urlsplit(origin)
+        # Accessing port validates numeric ports and raises ValueError.
+        port = parsed.port
+    except ValueError as exc:
+        raise RuntimeError("CORS_ORIGINS contains an invalid origin.") from exc
+
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise RuntimeError(
+            "CORS_ORIGINS entries must be absolute http or https origins."
+        )
+    if parsed.username or parsed.password:
+        raise RuntimeError("CORS_ORIGINS entries must not include credentials.")
+    if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+        raise RuntimeError(
+            "CORS_ORIGINS entries must not include a path, query, or fragment."
+        )
+
+    host = parsed.hostname
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    netloc = f"{host}:{port}" if port is not None else host
+    return f"{parsed.scheme}://{netloc}"
+
+
+def _load_cors_origins() -> tuple[str, ...]:
+    """Read exact CORS origins from a comma-separated environment variable.
+
+    Development keeps the local Vite defaults when the variable is unset.
+    Production must set CORS_ORIGINS explicitly instead of silently falling
+    back to localhost.
+    """
+    raw_value = os.getenv("CORS_ORIGINS", "").strip()
+
+    if not raw_value:
+        if APP_ENV == "production":
+            raise RuntimeError(
+                "CORS_ORIGINS must be set when APP_ENV=production. "
+                "Provide a comma-separated list of exact frontend origins."
+            )
+        return DEFAULT_CORS_ORIGINS
+
+    origins = [
+        _validate_cors_origin(part.strip())
+        for part in raw_value.split(",")
+    ]
+    # Preserve order while removing duplicates.
+    return tuple(dict.fromkeys(origins))
 
 
 def _load_bool_env(name: str, default: bool) -> bool:
@@ -180,10 +253,7 @@ class Settings:
     app_env: str = APP_ENV
     api_prefix: str = "/api"
     database_url: str = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
-    cors_origins: tuple[str, ...] = (
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    )
+    cors_origins: tuple[str, ...] = _load_cors_origins()
     jwt_secret_key: str = _load_jwt_secret()
     access_token_expire_minutes: int = _load_token_expiry_minutes()
     max_upload_size_bytes: int = _load_max_upload_size_bytes()

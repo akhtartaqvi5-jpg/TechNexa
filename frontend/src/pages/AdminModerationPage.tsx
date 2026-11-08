@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
@@ -10,6 +10,7 @@ import DocumentStatusBadge from '../components/DocumentStatusBadge'
 import { Icon } from '../components/Icons'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import Pagination from '../components/Pagination'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useToast } from '../hooks/useToast'
 import {
@@ -34,9 +35,15 @@ import {
   formatDate,
   formatFileSize,
 } from '../utils/documentFormat'
+import {
+  MODERATION_TABS,
+  moderationTabConfig,
+} from '../utils/moderationTabs'
+import type { ModerationTab } from '../utils/moderationTabs'
 
-type Tab = 'pending' | 'approved'
 type ReasonAction = 'reject' | 'remove' | null
+
+const PAGE_SIZE = 20
 
 const statusLabels: Record<DocumentStatus, string> = {
   pending: 'Pending review',
@@ -99,7 +106,8 @@ function MetaItem({ label, value }: { label: string; value: string }) {
 export default function AdminModerationPage() {
   const token = getAccessToken()
   const { showToast } = useToast()
-  const [tab, setTab] = useState<Tab>('pending')
+  const [tab, setTab] = useState<ModerationTab>('pending')
+  const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [reasonAction, setReasonAction] = useState<ReasonAction>(null)
   const [approveOpen, setApproveOpen] = useState(false)
@@ -113,9 +121,9 @@ export default function AdminModerationPage() {
       if (!token) {
         return Promise.reject(new ApiError(401, 'Authentication required.'))
       }
-      return fetchPendingDocuments(token, signal)
+      return fetchPendingDocuments(token, signal, page, PAGE_SIZE)
     },
-    [token],
+    [token, page],
   )
 
   const approved = useApiQuery<DocumentPage<AdminDocument>>(
@@ -123,15 +131,52 @@ export default function AdminModerationPage() {
       if (!token) {
         return Promise.reject(new ApiError(401, 'Authentication required.'))
       }
-      return fetchAdminDocuments(token, 'approved', signal)
+      return fetchAdminDocuments(token, 'approved', signal, page, PAGE_SIZE)
     },
-    [token],
+    [token, page],
   )
 
+  const rejected = useApiQuery<DocumentPage<AdminDocument>>(
+    (signal) => {
+      if (!token) {
+        return Promise.reject(new ApiError(401, 'Authentication required.'))
+      }
+      return fetchAdminDocuments(token, 'rejected', signal, page, PAGE_SIZE)
+    },
+    [token, page],
+  )
+
+  const removed = useApiQuery<DocumentPage<AdminDocument>>(
+    (signal) => {
+      if (!token) {
+        return Promise.reject(new ApiError(401, 'Authentication required.'))
+      }
+      return fetchAdminDocuments(token, 'removed', signal, page, PAGE_SIZE)
+    },
+    [token, page],
+  )
+
+  const activeQuery =
+    tab === 'pending'
+      ? pending
+      : tab === 'approved'
+        ? approved
+        : tab === 'rejected'
+          ? rejected
+          : removed
+
+  const tabTotals: Record<ModerationTab, number> = {
+    pending: pending.data?.total ?? 0,
+    approved: approved.data?.total ?? 0,
+    rejected: rejected.data?.total ?? 0,
+    removed: removed.data?.total ?? 0,
+  }
+
+  const tabConfig = moderationTabConfig(tab)
+
   const items = useMemo(
-    () =>
-      tab === 'pending' ? (pending.data?.items ?? []) : (approved.data?.items ?? []),
-    [tab, pending.data, approved.data],
+    () => activeQuery.data?.items ?? [],
+    [activeQuery.data],
   )
 
   // An explicit selection wins; otherwise the first item in the active tab is shown.
@@ -143,9 +188,30 @@ export default function AdminModerationPage() {
   }, [items, selectedId])
 
   const activeId = selected?.id ?? null
-  const listLoading = tab === 'pending' ? pending.loading : approved.loading
-  const listError = tab === 'pending' ? pending.error : approved.error
-  const reloadList = tab === 'pending' ? pending.reload : approved.reload
+  const listLoading = activeQuery.loading
+  const listError = activeQuery.error
+  const reloadList = activeQuery.reload
+
+  useEffect(() => {
+    if (!activeQuery.data) {
+      return
+    }
+    const lastPage = Math.max(
+      1,
+      Math.ceil(activeQuery.data.total / activeQuery.data.page_size),
+    )
+    if (page > lastPage) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setPage(lastPage)
+    }
+  }, [activeQuery.data, page])
+
+  const reloadAll = () => {
+    pending.reload()
+    approved.reload()
+    rejected.reload()
+    removed.reload()
+  }
 
   const history = useApiQuery<ModerationHistory>(
     (signal) => {
@@ -167,11 +233,12 @@ export default function AdminModerationPage() {
     setActionError(null)
   }
 
-  const selectTab = (nextTab: Tab) => {
+  const selectTab = (nextTab: ModerationTab) => {
     if (nextTab === tab) {
       return
     }
     setTab(nextTab)
+    setPage(1)
     setSelectedId(null)
     setReasonAction(null)
     setApproveOpen(false)
@@ -201,8 +268,7 @@ export default function AdminModerationPage() {
       setApproveOpen(false)
       showToast(`“${title}” was approved and published.`, 'success')
       setHistoryRefresh((value) => value + 1)
-      pending.reload()
-      approved.reload()
+      reloadAll()
     } catch (error) {
       setActionError(getErrorMessage(error))
     } finally {
@@ -241,8 +307,7 @@ export default function AdminModerationPage() {
       setReasonAction(null)
       setReason('')
       setHistoryRefresh((value) => value + 1)
-      pending.reload()
-      approved.reload()
+      reloadAll()
     } catch (error) {
       setActionError(getErrorMessage(error))
     } finally {
@@ -267,30 +332,21 @@ export default function AdminModerationPage() {
           role="group"
           aria-label="Moderation queue"
         >
-          <button
-            type="button"
-            onClick={() => selectTab('pending')}
-            aria-pressed={tab === 'pending'}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-              tab === 'pending'
-                ? 'bg-brand-strong text-white'
-                : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-            }`}
-          >
-            Pending review ({pending.data?.total ?? 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => selectTab('approved')}
-            aria-pressed={tab === 'approved'}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-              tab === 'approved'
-                ? 'bg-brand-strong text-white'
-                : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-            }`}
-          >
-            Approved ({approved.data?.total ?? 0})
-          </button>
+          {MODERATION_TABS.map((candidate) => (
+            <button
+              key={candidate.id}
+              type="button"
+              onClick={() => selectTab(candidate.id)}
+              aria-pressed={tab === candidate.id}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                tab === candidate.id
+                  ? 'bg-brand-strong text-white'
+                  : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+              }`}
+            >
+              {candidate.label} ({tabTotals[candidate.id]})
+            </button>
+          ))}
         </div>
       </PageHeader>
 
@@ -299,11 +355,11 @@ export default function AdminModerationPage() {
           <div className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-ink">
-                {tab === 'pending' ? 'Waiting for review' : 'Approved documents'}
+                {tabConfig.heading}
               </h2>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-ink-muted">
-                  {items.length} shown
+                  {items.length} of {activeQuery.data?.total ?? 0} shown
                 </span>
                 <Button
                   variant="ghost"
@@ -331,31 +387,34 @@ export default function AdminModerationPage() {
             {!listLoading && !listError && items.length === 0 && (
               <EmptyState
                 icon="papers"
-                title={
-                  tab === 'pending'
-                    ? 'No pending uploads'
-                    : 'No approved documents'
-                }
-                description={
-                  tab === 'pending'
-                    ? 'New shared uploads will appear here for review.'
-                    : 'Approved shared documents appear here so they can be removed if needed.'
-                }
+                title={tabConfig.emptyTitle}
+                description={tabConfig.emptyDescription}
               />
             )}
 
             {!listLoading && !listError && items.length > 0 && (
-              <ul className="space-y-3">
-                {items.map((document) => (
-                  <li key={document.id} className="min-w-0">
-                    <ModerationListItem
-                      document={document}
-                      selected={document.id === selected?.id}
-                      onSelect={() => selectDocument(document.id)}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="space-y-3">
+                  {items.map((document) => (
+                    <li key={document.id} className="min-w-0">
+                      <ModerationListItem
+                        document={document}
+                        selected={document.id === selected?.id}
+                        onSelect={() => selectDocument(document.id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+
+                {activeQuery.data && (
+                  <Pagination
+                    page={activeQuery.data.page}
+                    total={activeQuery.data.total}
+                    pageSize={activeQuery.data.page_size}
+                    onPageChange={setPage}
+                  />
+                )}
+              </>
             )}
           </div>
 

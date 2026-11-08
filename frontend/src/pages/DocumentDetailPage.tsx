@@ -137,7 +137,9 @@ export default function DocumentDetailPage() {
   const isAdmin = user?.role === 'admin'
   const status = document.status
   const isApproved = status === 'approved'
-  const previewAllowed = isApproved || isAdmin
+  const isOwner = Boolean(ownerDocument)
+  const previewAllowed =
+    isApproved || isAdmin || (isOwner && status !== 'removed')
   const downloadAllowed = isApproved || isAdmin
   const isPrivate = document.visibility === 'private'
   const kind = previewKindLabel(document.mime_type)
@@ -298,7 +300,7 @@ export default function DocumentDetailPage() {
                   ? 'Private files are available only to their owner and authorized administrators.'
                   : isApproved
                     ? 'Approved shared files can be previewed by anyone. Downloads require a signed-in student account.'
-                    : 'This document is waiting for review. Administrators can preview and download it while moderation is in progress.'}
+                    : 'This document is waiting for review. Owners can preview their own upload, and administrators can review it while moderation is in progress.'}
               </p>
 
               {!user && isApproved && !isPrivate ? (

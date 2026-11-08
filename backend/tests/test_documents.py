@@ -577,6 +577,98 @@ def test_pending_document_is_not_public_or_downloadable(
     )
 
 
+def test_owner_can_preview_pending_upload_but_others_cannot(
+    client, student, other_student, academic, admin_token
+):
+    created = upload(client, str(student["token"]), academic)
+    document_id = created.json()["id"]
+
+    owner_view = client.get(
+        f"/api/documents/{document_id}/view",
+        headers=auth_header(str(student["token"])),
+    )
+    assert owner_view.status_code == 200
+    assert owner_view.headers["content-type"].startswith("application/pdf")
+    assert "inline" in owner_view.headers["content-disposition"]
+    assert owner_view.content.startswith(b"%PDF-")
+
+    assert (
+        client.get(
+            f"/api/documents/{document_id}/view",
+            headers=auth_header(str(other_student["token"])),
+        ).status_code
+        == 404
+    )
+    assert client.get(f"/api/documents/{document_id}/view").status_code == 404
+
+    admin_view = client.get(
+        f"/api/documents/{document_id}/view",
+        headers=auth_header(admin_token),
+    )
+    assert admin_view.status_code == 200
+
+    # Preview access does not change the download policy.
+    assert (
+        client.get(
+            f"/api/documents/{document_id}/download",
+            headers=auth_header(str(student["token"])),
+        ).status_code
+        == 404
+    )
+
+
+def test_owner_can_preview_rejected_document_but_others_cannot(
+    client, student, other_student, academic, admin_token
+):
+    created = upload(client, str(student["token"]), academic)
+    document_id = created.json()["id"]
+    rejected = client.post(
+        f"/api/admin/documents/{document_id}/reject",
+        headers=auth_header(admin_token),
+        json={"reason": "The scan is unreadable."},
+    )
+    assert rejected.status_code == 200
+
+    owner_view = client.get(
+        f"/api/documents/{document_id}/view",
+        headers=auth_header(str(student["token"])),
+    )
+    assert owner_view.status_code == 200
+    assert owner_view.content.startswith(b"%PDF-")
+
+    assert (
+        client.get(
+            f"/api/documents/{document_id}/view",
+            headers=auth_header(str(other_student["token"])),
+        ).status_code
+        == 404
+    )
+    assert client.get(f"/api/documents/{document_id}/view").status_code == 404
+    assert client.get(f"/api/documents/{document_id}").status_code == 404
+
+
+def test_owner_cannot_preview_removed_document(
+    client, student, academic, admin_token
+):
+    document = approved_shared_document(client, student, admin_token, academic)
+    document_id = document["id"]
+
+    removed = client.post(
+        f"/api/admin/documents/{document_id}/remove",
+        headers=auth_header(admin_token),
+        json={"reason": "Copyright complaint."},
+    )
+    assert removed.status_code == 200
+
+    assert (
+        client.get(
+            f"/api/documents/{document_id}/view",
+            headers=auth_header(str(student["token"])),
+        ).status_code
+        == 404
+    )
+
+
 def test_guest_can_view_approved_shared_but_not_download(
     client, student, other_student, academic, admin_token
 ):

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState'
 import Badge from '../components/Badge'
@@ -8,6 +8,7 @@ import DownloadButton from '../components/DownloadButton'
 import { Icon } from '../components/Icons'
 import Modal from '../components/Modal'
 import PageHeader from '../components/PageHeader'
+import Pagination from '../components/Pagination'
 import { buttonClasses } from '../components/buttonStyles'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useToast } from '../hooks/useToast'
@@ -21,6 +22,8 @@ import {
   formatDate,
   formatFileSize,
 } from '../utils/documentFormat'
+
+const PAGE_SIZE = 20
 
 function LibraryCard({
   document,
@@ -148,6 +151,7 @@ function LibraryCard({
 export default function PrivateLibraryPage() {
   const token = getAccessToken()
   const { showToast } = useToast()
+  const [page, setPage] = useState(1)
   const [confirmingId, setConfirmingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -159,10 +163,21 @@ export default function PrivateLibraryPage() {
       if (!token) {
         return Promise.reject(new ApiError(401, 'Authentication required.'))
       }
-      return fetchMyLibrary(token, signal)
+      return fetchMyLibrary(token, signal, page, PAGE_SIZE)
     },
-    [token],
+    [token, page],
   )
+
+  useEffect(() => {
+    if (!data) {
+      return
+    }
+    const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE))
+    if (page > lastPage) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setPage(lastPage)
+    }
+  }, [data, page])
 
   const confirmingDocument =
     data?.items.find((document) => document.id === confirmingId) ?? null
@@ -284,6 +299,13 @@ export default function PrivateLibraryPage() {
                 </li>
               ))}
             </ul>
+
+            <Pagination
+              page={data.page}
+              total={data.total}
+              pageSize={data.page_size}
+              onPageChange={setPage}
+            />
           </>
         )}
       </section>

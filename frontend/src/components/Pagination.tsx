@@ -1,4 +1,5 @@
 import { buttonClasses } from './buttonStyles'
+import { paginationSummary } from '../utils/pagination'
 
 type PaginationProps = {
   page: number
@@ -17,9 +18,7 @@ export default function Pagination({
     return null
   }
 
-  const pages = Math.max(1, Math.ceil(total / pageSize))
-  const start = (page - 1) * pageSize + 1
-  const end = Math.min(page * pageSize, total)
+  const summary = paginationSummary(page, total, pageSize)
 
   return (
     <nav
@@ -27,16 +26,16 @@ export default function Pagination({
       className="mt-8 flex flex-col gap-3 border-t border-border pt-5 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between"
     >
       <p>
-        Showing <span className="font-medium text-ink">{start}</span>–
-        <span className="font-medium text-ink">{end}</span> of{' '}
+        Showing <span className="font-medium text-ink">{summary.start}</span>–
+        <span className="font-medium text-ink">{summary.end}</span> of{' '}
         <span className="font-medium text-ink">{total}</span>
       </p>
 
       <div className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => onPageChange(page - 1)}
-          disabled={page <= 1}
+          onClick={() => onPageChange(summary.currentPage - 1)}
+          disabled={!summary.hasPrevious}
           className={buttonClasses({
             variant: 'secondary',
             size: 'sm',
@@ -45,12 +44,12 @@ export default function Pagination({
           Previous
         </button>
         <span className="px-2 text-xs text-ink-muted">
-          Page {page} of {pages}
+          Page {summary.currentPage} of {summary.pages}
         </span>
         <button
           type="button"
-          onClick={() => onPageChange(page + 1)}
-          disabled={page >= pages}
+          onClick={() => onPageChange(summary.currentPage + 1)}
+          disabled={!summary.hasNext}
           className={buttonClasses({
             variant: 'secondary',
             size: 'sm',
