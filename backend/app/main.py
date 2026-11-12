@@ -1,5 +1,6 @@
 """TechNexa FastAPI application entry point."""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -15,6 +16,43 @@ from app.services.document_processor import (
     recover_interrupted_documents,
     shutdown_processing,
 )
+
+logger = logging.getLogger(__name__)
+
+
+def _documentation_urls(app_env: str) -> dict[str, str | None]:
+    """Expose interactive API documentation only outside production.
+
+    A public deployment should not advertise its full API surface. Local
+    development keeps /docs, /redoc, and /openapi.json available.
+    """
+    if app_env == "production":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {
+        "docs_url": "/docs",
+        "redoc_url": "/redoc",
+        "openapi_url": "/openapi.json",
+    }
+
+
+def _security_headers(app_env: str) -> dict[str, str]:
+    """Return response headers that are safe for the API and its previews.
+
+    Document previews use blob URLs created by the frontend, so
+    ``X-Frame-Options`` does not block the inline PDF viewer. HSTS is only
+    sent in production; local HTTP development is unaffected.
+    """
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    }
+    if app_env == "production":
+        headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
+    return headers
 
 
 @asynccontextmanager
@@ -36,6 +74,7 @@ app = FastAPI(
         "text extraction with OCR."
     ),
     lifespan=lifespan,
+    **_documentation_urls(settings.app_env),
 )
 
 
@@ -60,6 +99,23 @@ async def validation_exception_handler(
     return JSONResponse(status_code=422, content={"detail": errors})
 
 
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    """Log unexpected failures without exposing internals to the client."""
+    logger.exception(
+        "Unhandled error while processing %s %s",
+        request.method,
+        request.url.path,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error."},
+    )
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
@@ -67,5 +123,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Add baseline security headers to every response, including CORS."""
+    response = await call_next(request)
+    for name, value in _security_headers(settings.app_env).items():
+        response.headers.setdefault(name, value)
+    return response
+
 
 app.include_router(api_router, prefix=settings.api_prefix)

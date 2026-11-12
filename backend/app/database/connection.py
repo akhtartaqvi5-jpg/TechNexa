@@ -5,13 +5,16 @@ from collections.abc import Generator
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import DATA_DIR, settings
+from app.core.config import DATA_DIR, DEFAULT_DATABASE_URL, settings
 
 _is_sqlite = settings.database_url.startswith("sqlite")
 
-if _is_sqlite:
-    # The data folder is created on demand so the database can be created
-    # automatically the first time the application starts.
+if _is_sqlite and settings.database_url == DEFAULT_DATABASE_URL:
+    # The default development data folder is created on demand. A custom
+    # location (for example /var/data/technexa.db) must already exist: the
+    # container entrypoint provisions the Render disk before startup. This
+    # avoids silently creating an ephemeral /var/data directory when the disk
+    # is not actually mounted.
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(
@@ -25,10 +28,22 @@ engine = create_engine(
 if _is_sqlite:
 
     @event.listens_for(engine, "connect")
-    def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
-        """SQLite ignores foreign keys unless they are enabled per connection."""
+    def _configure_sqlite(dbapi_connection, _connection_record) -> None:
+        """Apply SQLite pragmas to every new connection.
+
+        - ``foreign_keys=ON`` keeps foreign-key enforcement, which SQLite
+          otherwise disables per connection.
+        - ``journal_mode=WAL`` lets readers and a writer coexist, reducing
+          "database is locked" errors for this single-instance deployment.
+          WAL mode is a persistent property of the database file.
+        - ``busy_timeout=5000`` waits up to five seconds for a lock instead of
+          failing immediately. This is connection-level configuration and does
+          not change the schema.
+        """
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.execute("PRAGMA journal_mode=WAL")
         cursor.close()
 
 

@@ -53,6 +53,7 @@ instance/
 *.sqlite3
 uploads/
 media/
+backups/
 
 # ---------------------------------------------------------------------------
 # Editors and operating systems

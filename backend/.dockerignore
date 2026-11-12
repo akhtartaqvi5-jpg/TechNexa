@@ -1,0 +1,51 @@
+# Files and directories that must never enter the backend image.
+#
+# The build context is backend/. Excluding local secrets and data here prevents
+# a local .env, the development SQLite database, or uploaded documents from
+# being copied into the image by `COPY . .`.
+
+# Secrets and local environment overrides
+.env
+.env.*
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Local data that must be supplied at runtime from the Render disk
+data/
+uploads/
+backups/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak
+*.tmp
+*.log
+
+# Python caches and test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Tests are not needed in the runtime image
+tests/
+
+# Version control and editor metadata
+.git/
+.gitignore
+.dockerignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
