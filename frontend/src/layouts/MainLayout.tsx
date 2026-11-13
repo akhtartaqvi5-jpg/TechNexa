@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom'
+import DemoBanner from '../components/DemoBanner'
 import Footer from '../components/Footer'
 import Navbar from '../components/Navbar'
 
@@ -13,6 +14,7 @@ export default function MainLayout() {
       </a>
 
       <Navbar />
+      <DemoBanner />
       <main id="main-content" className="flex-1">
         <Outlet />
       </main>

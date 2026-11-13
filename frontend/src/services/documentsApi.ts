@@ -253,7 +253,7 @@ export function fetchDocumentView(
 
 export function fetchDocumentDownload(
   documentId: number,
-  token: string,
+  token: string | null,
   signal?: AbortSignal,
 ): Promise<BlobResponse> {
   return apiRequestBlob(`/api/documents/${documentId}/download`, {

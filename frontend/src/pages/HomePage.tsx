@@ -8,6 +8,7 @@ import type { IconName } from '../components/Icons'
 import SearchField from '../components/SearchField'
 import { buttonClasses } from '../components/buttonStyles'
 import { useAuth } from '../hooks/useAuth'
+import { useDemoMode } from '../hooks/useDemoMode'
 
 type ResourceCard = {
   to: string
@@ -59,7 +60,7 @@ const toneStyles: Record<ResourceCard['tone'], string> = {
   plum: 'border-plum/25 bg-plum-soft text-plum',
 }
 
-const steps: {
+const standardSteps: {
   title: string
   description: string
   to: string
@@ -88,9 +89,29 @@ const steps: {
   },
 ]
 
+const demoSteps: typeof standardSteps = [
+  standardSteps[0],
+  {
+    title: 'Open a sample paper',
+    description:
+      'Preview or download an approved synthetic previous-year paper without an account. No sign-in is required in the demonstration.',
+    to: '/repository',
+    action: 'Open the repository',
+  },
+  {
+    title: 'Explore the catalogue',
+    description:
+      'Browse three branches and six subjects to see how material is organised by branch, semester and subject.',
+    to: '/branches',
+    action: 'Browse the catalogue',
+  },
+]
+
 export default function HomePage() {
   const { user, status } = useAuth()
+  const { demoMode } = useDemoMode()
   const isAuthenticated = status === 'authenticated' && Boolean(user)
+  const steps = demoMode ? demoSteps : standardSteps
 
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState<{ query: string; id: number } | null>(
@@ -177,18 +198,29 @@ export default function HomePage() {
                 Browse resources
                 <Icon name="arrow" className="h-4 w-4" />
               </Link>
-              <Link
-                to="/upload"
-                className={buttonClasses({ variant: 'secondary', size: 'lg' })}
-              >
-                <Icon name="upload" className="h-4 w-4" />
-                Share a resource
-              </Link>
+              {demoMode ? (
+                <Link
+                  to="/branches"
+                  className={buttonClasses({ variant: 'secondary', size: 'lg' })}
+                >
+                  <Icon name="branch" className="h-4 w-4" />
+                  Browse the catalogue
+                </Link>
+              ) : (
+                <Link
+                  to="/upload"
+                  className={buttonClasses({ variant: 'secondary', size: 'lg' })}
+                >
+                  <Icon name="upload" className="h-4 w-4" />
+                  Share a resource
+                </Link>
+              )}
             </div>
 
             <p className="mt-4 text-xs leading-5 text-ink-muted">
-              Free student accounts. Shared uploads are reviewed before they
-              appear publicly.
+              {demoMode
+                ? 'Read-only demonstration. The sample papers are synthetic, and approved downloads do not require an account.'
+                : 'Free student accounts. Shared uploads are reviewed before they appear publicly.'}
             </p>
           </div>
 
@@ -309,6 +341,44 @@ export default function HomePage() {
 
       <section aria-labelledby="contribute-heading" className="border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          {demoMode ? (
+            <div className="rounded-3xl border border-accent/30 bg-accent-soft p-6 sm:p-10">
+              <p className="text-xs font-semibold tracking-[0.18em] text-accent-ink uppercase">
+                About this demonstration
+              </p>
+              <h2
+                id="contribute-heading"
+                className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+              >
+                A read-only sample of the TechNexa library.
+              </h2>
+              <p className="mt-4 max-w-2xl text-base leading-7 text-ink-muted">
+                This deployment exists to demonstrate browsing, search, preview
+                and download. The eight sample papers are synthetic, accounts
+                and uploads are disabled, and visitor activity is not stored
+                permanently.
+              </p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  to="/repository"
+                  className={buttonClasses({ variant: 'primary', size: 'lg' })}
+                >
+                  <Icon name="papers" className="h-4 w-4" />
+                  Browse sample papers
+                </Link>
+                <Link
+                  to="/branches"
+                  className={buttonClasses({
+                    variant: 'secondary',
+                    size: 'lg',
+                  })}
+                >
+                  <Icon name="branch" className="h-4 w-4" />
+                  Explore the catalogue
+                </Link>
+              </div>
+            </div>
+          ) : (
           <div className="rounded-3xl border border-accent/30 bg-accent-soft p-6 sm:p-10 lg:flex lg:items-center lg:justify-between lg:gap-12">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.18em] text-accent-ink uppercase">
@@ -388,6 +458,7 @@ export default function HomePage() {
               )}
             </div>
           </div>
+          )}
         </div>
       </section>
 
@@ -407,10 +478,9 @@ export default function HomePage() {
               easier to pass on.
             </p>
             <p className="mt-4 text-base leading-7 text-ink-muted">
-              Browse by branch and semester, search for a subject or a document
-              title, and download what you need with a free student account. When
-              you have something useful, upload it so the next student can find
-              it too.
+              {demoMode
+                ? 'In this demonstration you can browse the catalogue, search, preview and download synthetic sample papers. Accounts, uploads and private libraries are disabled.'
+                : 'Browse by branch and semester, search for a subject or a document title, and download what you need with a free student account. When you have something useful, upload it so the next student can find it too.'}
             </p>
           </div>
 
@@ -419,13 +489,21 @@ export default function HomePage() {
               What you can do today
             </h3>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-ink-muted">
-              {[
-                'Browse branches, semesters and subjects',
-                'Search subject names, codes and document titles',
-                'Read approved papers and notes in the repository',
-                'Download shared resources with a student account',
-                'Upload resources and keep a private library',
-              ].map((item) => (
+              {(demoMode
+                ? [
+                    'Browse three branches and six subjects',
+                    'Search subject names, codes and document titles',
+                    'Preview approved synthetic sample papers',
+                    'Download sample papers without an account',
+                  ]
+                : [
+                    'Browse branches, semesters and subjects',
+                    'Search subject names, codes and document titles',
+                    'Read approved papers and notes in the repository',
+                    'Download shared resources with a student account',
+                    'Upload resources and keep a private library',
+                  ]
+              ).map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <span
                     className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"

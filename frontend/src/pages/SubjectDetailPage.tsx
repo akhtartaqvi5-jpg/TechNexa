@@ -10,6 +10,7 @@ import SelectField from '../components/SelectField'
 import Skeleton from '../components/Skeleton'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useAuth } from '../hooks/useAuth'
+import { useDemoMode } from '../hooks/useDemoMode'
 import { fetchDocuments, fetchSubject } from '../services/catalogueApi'
 import type {
   DocumentType,
@@ -64,6 +65,7 @@ function SubjectResources({
   onResetFilters: () => void
 }) {
   const { user } = useAuth()
+  const { demoMode } = useDemoMode()
   const hasFilters = Boolean(documentType) || Boolean(examYear)
 
   const { data, error, loading, reload } = useApiQuery<
@@ -105,7 +107,9 @@ function SubjectResources({
         description={
           hasFilters
             ? 'Try a different document type or exam year, or reset the filters to see everything shared for this subject.'
-            : 'Approved notes and previous year papers will appear here once they have been reviewed and shared. In the meantime, you can explore other subjects or contribute a resource of your own.'
+            : demoMode
+              ? 'No synthetic sample papers are available for this subject in the demonstration. Explore another subject or open the repository.'
+              : 'Approved notes and previous year papers will appear here once they have been reviewed and shared. In the meantime, you can explore other subjects or contribute a resource of your own.'
         }
         action={
           hasFilters ? (
@@ -123,23 +127,24 @@ function SubjectResources({
                 <Icon name="book" className="h-4 w-4" />
                 Explore other subjects
               </Link>
-              {user ? (
-                <Link
-                  to="/upload"
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand"
-                >
-                  <Icon name="upload" className="h-4 w-4" />
-                  Contribute a resource
-                </Link>
-              ) : (
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand"
-                >
-                  <Icon name="user" className="h-4 w-4" />
-                  Create an account to contribute
-                </Link>
-              )}
+              {!demoMode &&
+                (user ? (
+                  <Link
+                    to="/upload"
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand"
+                  >
+                    <Icon name="upload" className="h-4 w-4" />
+                    Contribute a resource
+                  </Link>
+                ) : (
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand"
+                  >
+                    <Icon name="user" className="h-4 w-4" />
+                    Create an account to contribute
+                  </Link>
+                ))}
             </div>
           )
         }

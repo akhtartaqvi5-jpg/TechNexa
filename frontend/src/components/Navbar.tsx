@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useDemoMode } from '../hooks/useDemoMode'
 import DropdownMenu from './DropdownMenu'
 import { Icon } from './Icons'
 import { buttonClasses } from './buttonStyles'
@@ -30,6 +31,7 @@ function navLinkClasses(isActive: boolean): string {
 
 export default function Navbar() {
   const { user, status, logout } = useAuth()
+  const { demoMode } = useDemoMode()
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const drawerRef = useRef<HTMLDivElement>(null)
@@ -137,7 +139,11 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          {isAuthenticated && user ? (
+          {demoMode ? (
+            <span className="rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink">
+              Read-only demo
+            </span>
+          ) : isAuthenticated && user ? (
             <>
               <Link
                 to="/upload"
@@ -234,7 +240,7 @@ export default function Navbar() {
               </button>
             </div>
 
-            {isAuthenticated && user && (
+            {!demoMode && isAuthenticated && user && (
               <div className="border-b border-border px-5 py-4">
                 <p className="text-sm font-semibold text-ink">{user.name}</p>
                 <p className="mt-0.5 truncate text-xs text-ink-muted">
@@ -242,6 +248,18 @@ export default function Navbar() {
                 </p>
                 <p className="mt-1 text-xs font-medium tracking-wide text-brand-strong uppercase">
                   {user.role}
+                </p>
+              </div>
+            )}
+
+            {demoMode && (
+              <div className="border-b border-border bg-accent-soft px-5 py-4">
+                <p className="text-sm font-semibold text-accent-ink">
+                  Read-only demonstration
+                </p>
+                <p className="mt-1 text-xs leading-5 text-accent-ink">
+                  Accounts, uploads, private libraries and processing are
+                  disabled.
                 </p>
               </div>
             )}
@@ -278,7 +296,7 @@ export default function Navbar() {
                 ))}
               </ul>
 
-              {isAuthenticated && (
+              {!demoMode && isAuthenticated && (
                 <>
                   <p className="mt-6 px-3 text-xs font-semibold tracking-[0.14em] text-ink-subtle uppercase">
                     Your account
@@ -324,7 +342,12 @@ export default function Navbar() {
             </nav>
 
             <div className="border-t border-border p-4">
-              {isAuthenticated ? (
+              {demoMode ? (
+                <p className="text-xs leading-5 text-ink-muted">
+                  Sign-in and registration are unavailable in this read-only
+                  demonstration.
+                </p>
+              ) : isAuthenticated ? (
                 <button
                   type="button"
                   onClick={() => {

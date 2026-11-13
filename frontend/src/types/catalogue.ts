@@ -45,6 +45,7 @@ export type RepositoryDocument = {
   description: string | null
   mime_type: string | null
   uploaded_at: string
+  is_demo: boolean
   subject: { id: number; name: string; code: string } | null
   branch: BranchSummary | null
   semester: Semester | null

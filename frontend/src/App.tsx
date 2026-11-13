@@ -1,5 +1,6 @@
 import './App.css'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import DemoGate from './components/DemoGate'
 import RequireAuth from './components/RequireAuth'
 import ScrollManager from './components/ScrollManager'
 import MainLayout from './layouts/MainLayout'
@@ -38,38 +39,60 @@ function App() {
           <Route
             path="/upload"
             element={
-              <RequireAuth reason="Sign in to upload a study resource.">
-                <UploadResourcePage />
-              </RequireAuth>
+              <DemoGate feature="Uploads">
+                <RequireAuth reason="Sign in to upload a study resource.">
+                  <UploadResourcePage />
+                </RequireAuth>
+              </DemoGate>
             }
           />
           <Route
             path="/my-contributions"
             element={
-              <RequireAuth reason="Sign in to view your shared contributions.">
-                <MyContributionsPage />
-              </RequireAuth>
+              <DemoGate feature="Student contributions">
+                <RequireAuth reason="Sign in to view your shared contributions.">
+                  <MyContributionsPage />
+                </RequireAuth>
+              </DemoGate>
             }
           />
           <Route
             path="/my-library"
             element={
-              <RequireAuth reason="Sign in to open your private library.">
-                <PrivateLibraryPage />
-              </RequireAuth>
+              <DemoGate feature="The private library">
+                <RequireAuth reason="Sign in to open your private library.">
+                  <PrivateLibraryPage />
+                </RequireAuth>
+              </DemoGate>
             }
           />
           <Route
             path="/admin/moderation"
             element={
-              <RequireAuth admin reason="Administrator sign-in is required.">
-                <AdminModerationPage />
-              </RequireAuth>
+              <DemoGate feature="Administration">
+                <RequireAuth admin reason="Administrator sign-in is required.">
+                  <AdminModerationPage />
+                </RequireAuth>
+              </DemoGate>
             }
           />
         </Route>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/login"
+          element={
+            <DemoGate feature="Student accounts">
+              <LoginPage />
+            </DemoGate>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <DemoGate feature="Student accounts">
+              <RegisterPage />
+            </DemoGate>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>

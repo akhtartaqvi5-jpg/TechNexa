@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useDemoMode } from '../hooks/useDemoMode'
 
 const year = new Date().getFullYear()
 
 export default function Footer() {
   const { user, status } = useAuth()
+  const { demoMode } = useDemoMode()
   const isAuthenticated = status === 'authenticated' && Boolean(user)
 
   return (
@@ -69,10 +71,15 @@ export default function Footer() {
 
           <nav aria-label="Account links">
             <h2 className="text-xs font-semibold tracking-[0.14em] text-ink-subtle uppercase">
-              Your account
+              {demoMode ? 'Demonstration' : 'Your account'}
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm">
-              {isAuthenticated ? (
+              {demoMode ? (
+                <li className="text-xs leading-5 text-ink-muted">
+                  This is a read-only sample site. Accounts, uploads, private
+                  libraries and processing are disabled.
+                </li>
+              ) : isAuthenticated ? (
                 <>
                   <li>
                     <Link

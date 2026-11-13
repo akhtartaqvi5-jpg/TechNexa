@@ -12,6 +12,11 @@ type DownloadButtonProps = {
   label?: string
   disabledReason?: string | null
   className?: string
+  /**
+   * Allow an unauthenticated download. Only the backend-approved demo rule
+   * should set this; the API still rejects anything outside that rule.
+   */
+  allowGuest?: boolean
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -31,6 +36,7 @@ export default function DownloadButton({
   label = 'Download',
   disabledReason = null,
   className = '',
+  allowGuest = false,
 }: DownloadButtonProps) {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -43,7 +49,7 @@ export default function DownloadButton({
       return
     }
 
-    if (!user) {
+    if (!user && !allowGuest) {
       navigate('/login', {
         state: {
           from: {
@@ -58,7 +64,7 @@ export default function DownloadButton({
     }
 
     const token = getAccessToken()
-    if (!token) {
+    if (!token && !allowGuest) {
       navigate('/login', {
         state: {
           from: {

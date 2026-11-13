@@ -8,11 +8,13 @@ import { Icon } from '../components/Icons'
 import PageHeader from '../components/PageHeader'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { useAuth } from '../hooks/useAuth'
+import { useDemoMode } from '../hooks/useDemoMode'
 import { fetchDocument } from '../services/catalogueApi'
 import { fetchOwnerDocument } from '../services/documentsApi'
 import { ApiError } from '../services/http'
 import { getAccessToken } from '../services/tokenStorage'
 import type { DocumentSummary, OwnerDocument } from '../types/documents'
+import { canGuestDownload } from '../utils/demoMode'
 import {
   documentTypeLabels,
   formatDate,
@@ -58,6 +60,7 @@ export default function DocumentDetailPage() {
   const { documentId } = useParams()
   const location = useLocation()
   const { user } = useAuth()
+  const { demoMode, guestDownloadsEnabled } = useDemoMode()
   const token = getAccessToken()
   const parsed = Number(documentId)
   const validId = Number.isInteger(parsed) && parsed > 0
@@ -140,9 +143,17 @@ export default function DocumentDetailPage() {
   const isOwner = Boolean(ownerDocument)
   const previewAllowed =
     isApproved || isAdmin || (isOwner && status !== 'removed')
-  const downloadAllowed = isApproved || isAdmin
   const isPrivate = document.visibility === 'private'
   const kind = previewKindLabel(document.mime_type)
+  const isDemoDocument = document.is_demo === true
+  const guestDownloadAllowed = canGuestDownload({
+    demoMode,
+    guestDownloadsEnabled,
+    isDemoDocument,
+    isApproved,
+    isPrivate,
+  })
+  const downloadAllowed = isApproved || isAdmin || guestDownloadAllowed
 
   const disabledDownloadReason = downloadAllowed
     ? null
@@ -187,6 +198,11 @@ export default function DocumentDetailPage() {
       >
         <div className="flex flex-wrap items-center gap-2">
           <DocumentStatusBadge status={status} />
+          {isDemoDocument && (
+            <span className="rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-ink">
+              Demo sample
+            </span>
+          )}
           <span className="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs text-ink-muted">
             {isPrivate ? 'Private library' : 'Shared repository'}
           </span>
@@ -296,14 +312,16 @@ export default function DocumentDetailPage() {
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="text-sm font-semibold text-ink">Get this resource</h2>
               <p className="mt-2 text-xs leading-5 text-ink-muted">
-                {isPrivate
-                  ? 'Private files are available only to their owner and authorized administrators.'
-                  : isApproved
-                    ? 'Approved shared files can be previewed by anyone. Downloads require a signed-in student account.'
-                    : 'This document is waiting for review. Owners can preview their own upload, and administrators can review it while moderation is in progress.'}
+                {demoMode && guestDownloadAllowed
+                  ? 'This is a synthetic sample paper from the read-only demonstration. Approved demo files can be previewed and downloaded without an account.'
+                  : isPrivate
+                    ? 'Private files are available only to their owner and authorized administrators.'
+                    : isApproved
+                      ? 'Approved shared files can be previewed by anyone. Downloads require a signed-in student account.'
+                      : 'This document is waiting for review. Owners can preview their own upload, and administrators can review it while moderation is in progress.'}
               </p>
 
-              {!user && isApproved && !isPrivate ? (
+              {!user && isApproved && !isPrivate && !guestDownloadAllowed ? (
                 <div className="mt-4 rounded-xl border border-brand/25 bg-brand-soft p-4">
                   <p className="text-sm font-semibold text-brand-strong">
                     Sign in to download
@@ -327,6 +345,7 @@ export default function DocumentDetailPage() {
                     documentId={document.id}
                     filename={ownerDocument?.original_filename ?? null}
                     disabledReason={disabledDownloadReason}
+                    allowGuest={guestDownloadAllowed}
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-strong px-4 text-sm font-semibold text-white transition-colors hover:bg-brand disabled:cursor-not-allowed disabled:opacity-55"
                   />
                 </div>
@@ -461,23 +480,28 @@ export default function DocumentDetailPage() {
             </nav>
 
             <div className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="text-sm font-semibold text-ink">Sharing and safety</h2>
+              <h2 className="text-sm font-semibold text-ink">
+                {demoMode ? 'About this sample' : 'Sharing and safety'}
+              </h2>
               <p className="mt-2 text-xs leading-5 text-ink-muted">
-                Files are checked during upload, and only approved shared
-                documents appear in the public repository.
+                {demoMode
+                  ? 'This file is synthetic sample content baked into the demonstration image. It is not a real examination paper, and uploads are disabled.'
+                  : 'Files are checked during upload, and only approved shared documents appear in the public repository.'}
               </p>
-              <Link
-                to="/upload"
-                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
-              >
-                Upload your own resource
-                <Icon name="chevronRight" className="h-3.5 w-3.5" />
-              </Link>
+              {!demoMode && (
+                <Link
+                  to="/upload"
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-brand-strong transition-colors hover:text-brand"
+                >
+                  Upload your own resource
+                  <Icon name="chevronRight" className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </aside>
         </div>
 
-        {user && (isAdmin || ownerDocument) && (
+        {!demoMode && user && (isAdmin || ownerDocument) && (
           <div className="mt-8">
             <DocumentProcessingPanel
               key={document.id}

@@ -23,6 +23,7 @@ export type DocumentSummary = {
   description: string | null
   mime_type: string | null
   uploaded_at: string
+  is_demo: boolean
   subject: DocumentSubject | null
   branch: BranchSummary | null
   semester: Semester | null
