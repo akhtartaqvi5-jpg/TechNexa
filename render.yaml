@@ -70,8 +70,11 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     envVars:
+      # Render assigned the API the `-mifb` suffix because `technexa-api` was
+      # already taken by another workspace. Keep this in sync with the real
+      # service URL; it is compiled into the bundle at build time.
       - key: VITE_API_BASE_URL
-        value: https://technexa-api.onrender.com
+        value: https://technexa-api-mifb.onrender.com
       # Presentation hint so the demo UI appears during a cold start. The
       # backend remains authoritative for every disabled operation.
       - key: VITE_DEMO_MODE
