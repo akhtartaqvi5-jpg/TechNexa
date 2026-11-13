@@ -39,6 +39,14 @@ RUN python -m pip install --no-cache-dir -r requirements.txt
 # uploads/, virtual environments, caches, tests, and local database files.
 COPY . .
 
+# The free read-only demo rebuilds its ephemeral data from this image-baked
+# bundle on every start. Fail the build if the bundle is missing or incomplete
+# so a demo deployment can never start without its sample content.
+RUN test -f /app/demo_data/catalogue.json \
+    && test -f /app/demo_data/documents.json \
+    && test -d /app/demo_data/files \
+    && test -n "$(find /app/demo_data/files -type f -name '*.pdf' -print -quit)"
+
 RUN groupadd --system technexa \
     && useradd --system --gid technexa --home-dir /app --no-create-home technexa \
     && mkdir -p /var/data \

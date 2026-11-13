@@ -8,7 +8,7 @@ names, subject codes, and document titles into one focused workspace. Future
 phases explore full-text search over extracted text, handwriting recognition,
 frequently-asked-question analysis, and grounded answer retrieval.
 
-> **Project status: Phase 8 — Search, discovery, and release corrections.**
+> **Project status: Phase 13 — Free read-only Render demonstration.**
 > The project has a React frontend, a FastAPI backend, an initialized SQLite
 > schema, student registration, JWT sign-in, role-based authorization, a
 > browsable academic catalogue, safe public document metadata, admin-only
@@ -18,9 +18,16 @@ frequently-asked-question analysis, and grounded answer retrieval.
 > admin lists, URL-shareable repository and subject filters, and a local
 > page-by-page text extraction and OCR pipeline.
 > Semantic search over extracted text, handwriting recognition, and AI answer
-> generation are intentionally **not** implemented yet. Phase 11B adds manual
-> Render deployment preparation (see [Render deployment](#render-deployment));
-> the application has not been deployed from this repository.
+> generation are intentionally **not** implemented yet.
+>
+> Phase 13 adds a **free-only, read-only demonstration** deployment target: a
+> free Render Web Service and free Render Static Site with no persistent disk,
+> no paid database, and all sample content baked into the backend image. Demo
+> mode disables accounts, uploads, private libraries, moderation, and
+> processing, and permits anonymous downloads of approved synthetic sample
+> papers. See [Render deployment](#render-deployment). The demonstration has
+> **not** been deployed from this repository; Docker runtime verification is
+> still outstanding (Docker is unavailable in the development environment).
 
 ---
 
@@ -256,6 +263,8 @@ The same applies to npm: use `npm.cmd` if `npm.ps1` is blocked.
 | `DATABASE_URL`               | No              | SQLite    | Overrides the SQLite database location.      |
 | `MAX_UPLOAD_SIZE_MB`         | No              | 10        | Maximum upload size, 1–100 MB.               |
 | `UPLOADS_DIR`                | No              | `backend/uploads` | Private upload root, outside public static files. |
+| `DEMO_MODE`                  | No              | `false`   | Enable the read-only demonstration. Forces processing off and requires explicit non-default `DATABASE_URL` and `UPLOADS_DIR`. |
+| `DEMO_DATA_DIR`              | No              | `backend/demo_data` | Image-baked sample catalogue and PDFs used to seed demo mode. |
 | `PROCESSING_ENABLED`         | No              | `true`    | Enable background text extraction.            |
 | `PROCESSING_WORKERS`         | No              | 1         | Concurrent processing workers, 1–4.           |
 | `PROCESSING_MAX_PAGES`       | No              | 100       | Maximum PDF pages processed, 1–500.           |
@@ -823,35 +832,42 @@ sets the same variable at build time; see
 
 ## Render deployment
 
-> **Status: deployment preparation, not a public-production release.**
-> This section describes the configuration added in Phase 11B. It has not been
-> deployed from this repository. The setup is intended for a single-instance
-> staging/demo deployment; the production-hardening items in
-> [Security notes](#security-notes) are still required before public use.
+> **Status: free-demo preparation, not a public-production release.**
+> This section describes the free-only demonstration configuration added in
+> Phase 13. It has not been deployed from this repository, and the Docker image
+> has not been built or run here because Docker and Podman are unavailable in
+> the development environment. Verify the image locally before creating the
+> Render Blueprint. The production-hardening items in
+> [Security notes](#security-notes) are still required before any public,
+> account-bearing release.
 
 ### Architecture
 
 | Component | Render service | Technology |
 | --- | --- | --- |
-| API | `technexa-api` (Docker Web Service) | FastAPI + Uvicorn, one worker |
-| Web app | `technexa-web` (Static Site) | React + TypeScript + Vite |
-| Data | `technexa-data` disk | SQLite database and uploaded documents |
+| API | `technexa-api` (free Docker Web Service) | FastAPI + Uvicorn, one worker |
+| Web app | `technexa-web` (free Static Site) | React + TypeScript + Vite |
+| Data | none | Ephemeral `/tmp` SQLite + uploads, rebuilt from the image on each start |
 
 - The API is the only component that reads or writes the database and uploads.
 - Uploaded files are never served by a public static mount. They are delivered
-  through protected API endpoints and previewed by the frontend from blob URLs.
-- One backend instance is intentional. SQLite, the in-process OCR worker, and
-  the persistent disk all assume a single writer. Do not scale the API service.
+  through API endpoints and previewed by the frontend from blob URLs.
+- One backend instance is intentional. SQLite and the in-process worker assume a
+  single writer. Do not scale the API service.
 - The frontend's API URL is compiled into the bundle at build time. Changing it
   requires a rebuild/redeploy, not just an environment-variable change.
+- The backend is authoritative for feature availability through
+  `GET /api/config`. The frontend's `VITE_DEMO_MODE` value is only a cold-start
+  presentation hint and never overrides a successful backend response.
 
 ### Render services
 
-The root-level [`render.yaml`](render.yaml) defines both services.
+The root-level [`render.yaml`](render.yaml) defines both free services.
 
 | Setting | `technexa-api` | `technexa-web` |
 | --- | --- | --- |
 | Type | Web Service | Static Site |
+| Plan | Free | Free |
 | Runtime | Docker | Static |
 | Root directory | repository root (Docker context `backend`) | `frontend` |
 | Dockerfile | `backend/Dockerfile` | — |
@@ -859,13 +875,60 @@ The root-level [`render.yaml`](render.yaml) defines both services.
 | Start command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1` | — |
 | Publish directory | — | `dist` |
 | Health check | `/api/health` | not applicable |
-| Persistent disk | `technexa-data` at `/var/data`, 10 GB | — |
+| Persistent disk | none (free plan cannot attach one) | — |
 | SPA rewrite | — | `/*` → `/index.html` (200 rewrite) |
 
 The service URLs in `render.yaml` assume Render's default
 `*.onrender.com` names. If Render assigns a different URL (for example,
 because a name is already taken), update `CORS_ORIGINS` and
 `VITE_API_BASE_URL` to match and redeploy the frontend.
+
+### Free-plan behaviour and limitations
+
+- The free Web Service spins down after inactivity and cold-starts on the next
+  request. Expect a slow first request while the container starts and the demo
+  data is reseeded.
+- The free instance has 512 MB of RAM. Demo mode forces processing off, so OCR
+  and document extraction never run there.
+- There is no persistent disk. The SQLite database and uploads live under
+  `/tmp`, which is **ephemeral**: they are recreated from the image on every
+  start, restart, or redeploy. Nothing a visitor does is preserved.
+- Do not treat the demonstration database as durable and do not store real user
+  data in it.
+
+### Demo content and initialization safety
+
+All sample content is baked into the backend image under
+[`backend/demo_data/`](backend/demo_data):
+
+| File | Purpose |
+| --- | --- |
+| `catalogue.json` | 3 branches (`CSE`, `ECE`, `ME`) and 6 subjects. |
+| `documents.json` | 8 synthetic previous-year papers with metadata. |
+| `files/*.pdf` | The synthetic PDFs referenced by `documents.json`. |
+
+On startup with `DEMO_MODE=true`, the backend:
+
+1. Creates the disposable SQLite parent directory and the uploads root.
+2. Refuses to run if the database already contains any non-demo document, so a
+   real database can never be contaminated.
+3. Seeds semesters 1–8, then the sample catalogue and documents idempotently.
+4. Stores each sample file through the same validation used by normal uploads,
+   and marks each row `is_demo=true`, `status=approved`, `visibility=shared`.
+
+Initialization **fails loudly** if the bundle is missing, not valid JSON, refers
+to an unknown subject, escapes the bundle directory, uses an unsupported file
+type, or contains a file that fails upload validation. The container image also
+fails its build if `catalogue.json`, `documents.json`, or at least one PDF under
+`files/` is missing. A demo deployment therefore cannot start without its
+content.
+
+The internal owner of the sample rows is
+`demo-content-owner@technexa.invalid`, a non-authenticatable placeholder that
+exists only to satisfy the non-nullable `documents.owner_id` foreign key. Login
+and registration are disabled in demo mode, its password hash is random and
+never disclosed, and it has no administrator role. There is **no usable demo
+account**.
 
 ### Required environment variables
 
@@ -874,13 +937,17 @@ Backend (`technexa-api`):
 | Variable | Value | Notes |
 | --- | --- | --- |
 | `APP_ENV` | `production` | Enables production validation and disables API docs. |
+| `DEMO_MODE` | `true` | Enables the read-only demonstration. Defaults to `false` everywhere else. |
 | `JWT_SECRET_KEY` | generated by Render | `generateValue: true`; never commit a real secret. |
 | `CORS_ORIGINS` | `https://technexa-web.onrender.com` | Exact origin, no trailing slash, no wildcard. |
-| `DATABASE_URL` | `sqlite:////var/data/technexa.db` | Four slashes for an absolute SQLite path. |
-| `UPLOADS_DIR` | `/var/data/uploads` | Private upload root on the persistent disk. |
-| `PROCESSING_ENABLED` | `true` | Local text extraction/OCR. |
-| `PROCESSING_WORKERS` | `1` | Keep one OCR worker. |
-| `OCR_LANGUAGE` | `eng` | Matches the installed English language data. |
+| `DATABASE_URL` | `sqlite:////tmp/technexa-demo.db` | Four slashes for an absolute SQLite path. Must not be the default development URL. |
+| `UPLOADS_DIR` | `/tmp/technexa-demo-uploads` | Disposable upload root. Must not be the default development directory. |
+| `PROCESSING_ENABLED` | `false` | Demo mode forces processing off even if this is set to `true`. |
+| `OCR_LANGUAGE` | `eng` | Kept for parity; OCR does not run in demo mode. |
+
+Demo mode refuses to start unless `DATABASE_URL` and `UPLOADS_DIR` are set to
+explicit non-default values, so it cannot accidentally write into a real local
+database or uploads tree.
 
 Optional backend variables keep their existing defaults:
 `ACCESS_TOKEN_EXPIRE_MINUTES`, `MAX_UPLOAD_SIZE_MB`, `PROCESSING_MAX_PAGES`,
@@ -892,6 +959,7 @@ Frontend (`technexa-web`):
 | Variable | Value | Notes |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `https://technexa-api.onrender.com` | Build-time value compiled into the bundle. |
+| `VITE_DEMO_MODE` | `true` | Presentation hint only; the backend remains authoritative. |
 | `NODE_VERSION` | `24.22.1` | The repository requires Node `>=20.19.0`. |
 
 No real secret belongs in `render.yaml`, `frontend/.env.example`, or any
@@ -901,48 +969,50 @@ service environment.
 ### Docker implementation
 
 [`backend/Dockerfile`](backend/Dockerfile) uses a pinned Debian-based Python
-image and installs:
+image. It still installs `tesseract-ocr`, `tesseract-ocr-eng`, `sqlite3`, and
+`gosu` so the same image also supports a normal disk-backed deployment; demo
+mode simply never invokes OCR. It installs `backend/requirements.txt`, copies
+only the backend context, verifies that the demo bundle is present, and starts
+Uvicorn with one worker and no development reload.
 
-- `tesseract-ocr` and `tesseract-ocr-eng` for local OCR.
-- `sqlite3` for operational checks and manual backups.
-- `gosu` so the entrypoint can prepare the Render disk as root and then run the
-  application as the unprivileged `technexa` user.
+The build fails if `backend/demo_data/catalogue.json`,
+`backend/demo_data/documents.json`, or any PDF under
+`backend/demo_data/files/` is missing. The container does not copy the local
+`.env`, the development database, uploads, tests, or caches;
+[`backend/.dockerignore`](backend/.dockerignore) excludes them, and it does not
+exclude `demo_data/`.
 
-The image installs `backend/requirements.txt`, copies only the backend context,
-and starts Uvicorn with one worker and no development reload. The container
-does not copy the local `.env`, the development database, uploads, tests, or
-caches; [`backend/.dockerignore`](backend/.dockerignore) excludes them.
+The entrypoint ([`backend/docker-entrypoint.sh`](backend/docker-entrypoint.sh))
+has two branches:
 
-The entrypoint ([`backend/docker-entrypoint.sh`](backend/docker-entrypoint.sh)):
+- **`DEMO_MODE=true`**: does not create, inspect, or chmod `/var/data`. It drops
+  privileges with `gosu` (when started as root) and starts the application. The
+  disposable `/tmp` paths are created by the application on startup.
+- **Otherwise (disk-backed)**: creates `/var/data`, makes the mount root and its
+  direct children writable by `technexa`, then drops privileges with `gosu`.
 
-1. Creates `/var/data` if it does not exist.
-2. Makes the mount root and its direct children writable by `technexa`.
-3. Drops privileges with `gosu` before starting the application.
-
-This is necessary because Render does not document the ownership of a mounted
-disk, and the application must be able to create the database, WAL/SHM files,
-and the `uploads/` directory.
+The demo branch deliberately avoids `/var/data`: silently falling back to a
+directory that looks persistent would misrepresent where the data lives.
 
 To build and inspect the image locally (Docker is not required for Render, but
 is useful for verification):
 
 ```bash
 docker build -t technexa-api ./backend
-docker run --rm technexa-api tesseract --version
-docker run --rm technexa-api tesseract --list-langs
-docker run --rm technexa-api python -c "import fitz, PIL, pytesseract; print('imports ok')"
+docker run --rm technexa-api test -f /app/demo_data/documents.json
+docker run --rm technexa-api sh -c 'ls /app/demo_data/files/*.pdf | wc -l'
 ```
 
-To run it with a local named volume that stands in for the Render disk:
+To run the free demo locally:
 
 ```bash
 docker run --rm -p 8000:8000 \
   -e APP_ENV=production \
+  -e DEMO_MODE=true \
   -e JWT_SECRET_KEY="<paste a generated secret>" \
   -e CORS_ORIGINS=http://localhost:5173 \
-  -e DATABASE_URL=sqlite:////var/data/technexa.db \
-  -e UPLOADS_DIR=/var/data/uploads \
-  -v technexa-data:/var/data \
+  -e DATABASE_URL=sqlite:////tmp/technexa-demo.db \
+  -e UPLOADS_DIR=/tmp/technexa-demo-uploads \
   technexa-api
 ```
 
@@ -954,204 +1024,74 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Do not paste the generated value into a tracked file.
 
-### Persistent disk and data locations
+### Ephemeral data and demo seeding
 
-Attach one persistent disk named `technexa-data`, mounted at `/var/data`,
-initially 10 GB. The application stores:
+The demonstration stores:
 
 | Data | Path |
 | --- | --- |
-| SQLite database | `/var/data/technexa.db` |
-| SQLite WAL/SHM files | `/var/data/technexa.db-wal`, `/var/data/technexa.db-shm` |
-| Uploaded documents | `/var/data/uploads/shared/` and `/var/data/uploads/private/` |
+| SQLite database | `/tmp/technexa-demo.db` |
+| SQLite WAL/SHM files | `/tmp/technexa-demo.db-wal`, `/tmp/technexa-demo.db-shm` |
+| Sample uploads | `/tmp/technexa-demo-uploads/shared/` |
 
-The database file is placed directly at the mount root. The application does
-not create arbitrary parent directories for a custom `DATABASE_URL`; the
-container entrypoint creates `/var/data` before startup. Uploaded paths in the
-database are relative to `UPLOADS_DIR`, so moving the whole `/var/data` tree
-preserves the links between rows and files.
+Because `/tmp` is ephemeral, a restart can discard the database and uploads.
+Startup rebuilds them from `backend/demo_data`. The seed is idempotent, so a warm
+restart against the same filesystem does not duplicate rows or files.
 
-A Render disk:
+The normal disk-backed deployment described in earlier phases is **not** part of
+this Blueprint. If a future release needs durable data, re-add a paid disk (or a
+managed database), point `DATABASE_URL` and `UPLOADS_DIR` at it, and remove
+`DEMO_MODE=true`. Do not claim that the free demonstration persists data.
 
-- Requires a paid instance type; the free plan cannot attach a persistent disk.
-- Survives redeploys and restarts, unlike the default ephemeral filesystem.
-- Prevents zero-downtime deploys: Render stops the old instance before starting
-  the new one, so expect a brief interruption.
-- Prevents multiple instances. Keep the API at one instance.
-- Is not available during the build or in one-off jobs. Provision and inspect
-  data through the Render Shell or the running service.
+### URL checklist after deploying
 
-Render takes daily disk snapshots with seven-day retention. Do not rely on
-snapshots alone for a custom SQLite database; also take logical backups as
-described below.
-
-### Initial admin and catalogue provisioning
-
-A fresh database has no admin account, branches, or subjects. The frontend
-exposes only the admin moderation page; there is no catalogue-admin UI. Use the
-Render Shell (the disk is mounted there) or the admin API.
-
-1. **Create the first admin.** In the Render Shell, from `/app`:
-
-   ```bash
-   python -m scripts.create_admin
-   ```
-
-   The script prompts for name, email, and password with `getpass`. No password
-   is hardcoded, echoed, or stored in shell history.
-
-2. **Seed semesters 1–8.** The script is idempotent:
-
-   ```bash
-   python -m scripts.seed_semesters
-   ```
-
-3. **Seed branches and subjects.** Create a JSON file on the persistent disk,
-   for example `/var/data/catalogue.json`:
-
-   ```json
-   {
-     "branches": [
-       {"name": "Computer Science", "code": "CSE"}
-     ],
-     "subjects": [
-       {
-         "name": "Data Structures",
-         "code": "CS201",
-         "branch_code": "CSE",
-         "semester": 3
-       }
-     ]
-   }
-   ```
-
-   Then run:
-
-   ```bash
-   python -m scripts.seed_catalogue --file /var/data/catalogue.json
-   ```
-
-   The script validates entries with the same schemas as the API, runs in one
-   transaction, and is repeatable. Existing records are skipped, never updated
-   or duplicated. A second run reports them as skipped. If a branch or subject
-   already exists with a different name, the script fails rather than silently
-   changing it.
-
-4. **Alternative: use the admin catalogue API.** With an admin Bearer token,
-   the existing endpoints are:
-
-   | Method | Path | Payload |
-   | --- | --- | --- |
-   | `POST` | `/api/admin/branches` | `{"name": "Computer Science", "code": "CSE"}` |
-   | `POST` | `/api/admin/subjects` | `{"name": "Data Structures", "code": "CS201", "branch_id": 1, "semester_id": 3}` |
-
-   Obtain a token from `POST /api/auth/login`. API documentation is disabled in
-   production, so use `curl` or another HTTP client rather than `/docs`.
-
-5. **Do not silently migrate the local development database.** If existing
-   local data must be preserved, stop the local backend, then manually copy
-   `backend/data/technexa.db` and `backend/uploads/` to `/var/data/` together
-   while the Render service is stopped. Fix ownership if needed:
-
-   ```bash
-   chown -R technexa:technexa /var/data
-   ```
-
-   Start the service and verify the data. Additive schema upgrades run on
-   startup. This is a deliberate manual step, not an automatic deployment hook.
-
-### Backup and restore
-
-Use the backup script rather than copying a live database file:
-
-```bash
-python -m scripts.backup_database --include-uploads
-```
-
-By default the script writes a timestamped directory beside the upload
-directory, which is `/var/data/backups/technexa-<timestamp>/` on Render. Use
-`--output-dir` to choose another parent directory. The script:
-
-- Copies the database with SQLite's online backup API, so the copy is
-  consistent while the service is running.
-- Verifies the copy with `PRAGMA integrity_check`.
-- Copies the upload tree only when `--include-uploads` is supplied.
-- Refuses to overwrite the live database or an existing destination.
-- Never deletes or modifies the source database or uploads.
-
-SQLite runs in WAL mode. Do not copy only `technexa.db` while the service is
-running; either use the backup script (which includes the WAL contents) or stop
-the service first.
-
-A backup on the same disk is not a disaster-recovery backup. Copy the backup
-directory off Render (or rely on Render snapshots as a secondary measure) and
-store it somewhere separate.
-
-**Restore both parts together.** A database from one point in time and uploads
-from another can leave rows pointing at missing files or orphaned files.
-
-1. Take a fresh backup before making changes.
-2. Stop the service (or use Render maintenance mode) to prevent writes.
-3. Copy the backup database to `/var/data/technexa.db` and the backup uploads
-   to `/var/data/uploads`. Do not merge them from different backups.
-4. Fix ownership inside the container: `chown -R technexa:technexa /var/data`.
-5. Restart the service and verify `/api/health`, `/api/health/database`, a
-   login, and a document preview/download.
-
-**Verify a restore in an isolated location.** Do not run verification against
-the live database. In the Render Shell, copy the backup to a temporary path and
-inspect it:
-
-```bash
-mkdir -p /tmp/technexa-restore
-cp /var/data/backups/technexa-<timestamp>/technexa.db /tmp/technexa-restore/
-python -c "import sqlite3; c=sqlite3.connect('/tmp/technexa-restore/technexa.db'); print(c.execute('PRAGMA integrity_check').fetchone()); print(c.execute('SELECT COUNT(*) FROM users').fetchone()); c.close()"
-```
-
-Compare the upload file counts before switching over:
-
-```bash
-find /var/data/uploads -type f | wc -l
-find /var/data/backups/technexa-<timestamp>/uploads -type f | wc -l
-```
+1. Confirm the actual backend and frontend URLs. If they differ from the
+   `render.yaml` defaults, update `CORS_ORIGINS` and `VITE_API_BASE_URL`, then
+   redeploy both services.
+2. Open `https://<api-host>/api/health` and confirm `200`.
+3. Open `https://<api-host>/api/config` and confirm `demo_mode: true`,
+   `uploads_enabled: false`, `accounts_enabled: false`,
+   `processing_enabled: false`, and `guest_downloads_enabled: true`.
+4. Open the homepage and confirm the read-only demonstration banner appears.
+5. Browse branches, semesters, and subjects; confirm 3 branches and 6 subjects.
+6. Search for a subject and for a document title.
+7. Open a sample paper, confirm the inline preview loads, and download it while
+   signed out. The download must return the synthetic PDF.
+8. Confirm `/login`, `/register`, `/upload`, `/my-library`,
+   `/my-contributions`, and `/admin/moderation` show the unavailable page rather
+   than a working form.
+9. Confirm `https://<web-host>/robots.txt` returns `Disallow: /`.
+10. Cold-start the free backend and repeat steps 2, 3, and 7 to confirm the demo
+    content is recreated after a spin-down.
 
 ### Redeployment, restarts, and downtime
 
-- A disk-attached service does not support zero-downtime deploys. Render stops
-  the old instance before starting the new one; expect a brief outage.
+- The free plan spins the service down after inactivity. The first request
+  after a spin-down waits for the container to start and the demo seed to run.
 - Keep exactly one API instance. Do not enable autoscaling or multiple
   instances.
 - Schema upgrades are additive and run automatically at startup
   (`Base.metadata.create_all` plus `apply_schema_updates`). Existing rows are
   preserved; no destructive migration is performed.
-- If OCR work is interrupted by a restart, the application recovers queued
-  documents on startup. Reprocess individual documents from the owner/admin
-  processing panel if needed.
+- A redeploy replaces the image. Because there is no disk, the next start
+  recreates the disposable database and uploads from the new image's
+  `backend/demo_data`.
 - Changing `VITE_API_BASE_URL` requires a frontend rebuild. Changing backend
   environment variables requires a backend restart/redeploy.
+- Demo mode forces processing off. Do not expect queued OCR work to resume.
 
 ### OCR requirements and limitations
 
-The Docker image installs Tesseract and English language data locally. No cloud
-OCR or external AI service is used. Tesseract is on `PATH` at
-`/usr/bin/tesseract`, so `TESSERACT_CMD` is not required in Docker. Verify
-inside the image:
+The demonstration does not run OCR or document processing: demo mode forces
+`PROCESSING_ENABLED=false`, and the processing routes return `503`. The image
+still contains Tesseract so the same Dockerfile can support a normal,
+disk-backed deployment; that path is unchanged and documented in earlier
+phases.
 
-```bash
-tesseract --version
-tesseract --list-langs
-python -c "import pytesseract, fitz, PIL; print(pytesseract.get_tesseract_version())"
-```
-
-OCR is CPU- and memory-intensive. Use at least 1 GB RAM for the API service,
-keep `PROCESSING_WORKERS=1`, and keep the existing page, DPI, pixel, dimension,
-and timeout limits. A single 200-DPI page near the pixel limit can use more than
-100 MB while rendering.
-
-Typed PDFs are extracted with PyMuPDF even if OCR is unavailable. If OCR fails,
-the affected pages/documents are marked failed or needing review with a safe
-message; the API does not crash. Render's native Python runtime does not include
-the Tesseract binary, which is why this deployment uses Docker.
+If a future deployment enables processing, use at least 1 GB RAM, keep
+`PROCESSING_WORKERS=1`, and keep the existing page, DPI, pixel, dimension, and
+timeout limits. A single 200-DPI page near the pixel limit can use more than
+100 MB while rendering. The free 512 MB instance is not suitable for OCR.
 
 ### Security notes
 
@@ -1162,18 +1102,34 @@ Implemented in this phase:
 - Baseline security headers are added to API responses
   (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
   `Permissions-Policy`, and HSTS in production). The static site sets
-  corresponding headers in `render.yaml`.
+  corresponding headers in `render.yaml`, including `X-Robots-Tag:
+  noindex, nofollow`.
 - Production CORS requires explicit exact origins. Wildcards, credentials in
   origins, paths, queries, and fragments are rejected.
+- Demo mode rejects accounts, registration, uploads, private libraries,
+  contributions, moderation, and processing with an explicit `503`; it never
+  reports success for a disabled operation.
+- Guest downloads are allowed **only** for approved, shared or public documents
+  with `is_demo=true`. Normal mode still returns `401` for anonymous downloads,
+  and private or non-demo documents remain inaccessible.
+- The internal demo owner is not a usable account: login and registration are
+  disabled, its password hash is random, and it has no admin role.
+- Demo mode refuses to start unless `DATABASE_URL` and `UPLOADS_DIR` are
+  explicit non-default values, and refuses to seed a database that already
+  contains non-demo documents.
 - Uploaded files remain outside any public static mount and are delivered
-  through protected endpoints.
+  through API endpoints.
 - Unexpected server errors return a generic JSON message; tracebacks are
   logged, not returned to the client.
 - SQLite uses WAL mode and a five-second busy timeout, while keeping
   `PRAGMA foreign_keys=ON` on every connection.
-- The static site currently allows search indexing (`frontend/public/robots.txt`).
-  For a private staging deployment, change it to `Disallow: /` or use Render
-  access control before deploying.
+- `frontend/public/robots.txt` is `User-agent: *` / `Disallow: /`, and the
+  static site sends `X-Robots-Tag: noindex, nofollow`.
+
+Robots directives are advisory, not access control. They discourage crawlers
+but do not make the demonstration private. The demo is intentionally public and
+read-only; remove both directives deliberately if a future public production
+release should be indexed.
 
 Not implemented; still required before public production:
 
@@ -1184,6 +1140,7 @@ Not implemented; still required before public production:
 - Email verification or institutional-domain restriction.
 - Automated off-site backups, uptime monitoring, and alerting.
 - PostgreSQL or another multi-instance database architecture.
+- Durable storage for user data. The free demonstration has none.
 
 Do not describe this configuration as public-production ready.
 
@@ -1193,27 +1150,30 @@ Do not describe this configuration as public-production ready.
 | --- | --- |
 | Backend fails at startup with `JWT_SECRET_KEY must be set` | `APP_ENV=production` is set but `JWT_SECRET_KEY` is missing or too short. |
 | Backend fails with `CORS_ORIGINS must be set` | Set the exact frontend origin, including `https://`, with no trailing slash. |
-| Health check returns 502 or times out | Inspect Render logs; confirm the service is listening on `$PORT` and the disk mounted. |
-| `unable to open database file` | `/var/data` is missing or not mounted. The database must be at `/var/data/technexa.db`. |
+| Backend fails with `DEMO_MODE requires ... DATABASE_URL` or `UPLOADS_DIR` | Demo mode requires explicit non-default paths; use the `/tmp` values from `render.yaml`. |
+| Backend fails with a demo bundle error | `backend/demo_data/` is incomplete. The image build should have failed first; rebuild the image. |
+| Backend refuses to seed because of non-demo documents | The database contains real rows. Demo mode must use a disposable database, never a real one. |
+| Health check returns 502 or times out | The free instance may be cold-starting. Inspect Render logs and confirm it listens on `$PORT`. |
+| First request is very slow | Expected on the free plan after a spin-down; the container restarts and reseeds. |
 | `database is locked` | Confirm one API instance; avoid long transactions. WAL and the five-second busy timeout reduce contention. |
-| OCR does not run | Confirm the Docker runtime (not native Python), then check `tesseract --version` and `tesseract --list-langs`. |
+| OCR does not run | Expected: demo mode disables processing. |
 | Direct links such as `/repository` return 404 | The SPA rewrite `/*` → `/index.html` is missing or the frontend was deployed without `render.yaml`. |
 | The deployed frontend calls `127.0.0.1:8000` | `VITE_API_BASE_URL` was not set at build time. Set it and redeploy the static site. |
-| Uploads disappear after a redeploy | The disk is not mounted or `UPLOADS_DIR` is not `/var/data/uploads`. |
-| Login works but admin actions return 403 | The account was created as a student. Recreate it with `python -m scripts.create_admin`. |
-| `seed_catalogue` reports an unknown branch or semester | Seed semesters first, and make sure the branch code is in the same JSON file or already exists. |
+| Sample papers disappear after a restart | Expected: `/tmp` is ephemeral and the content is reseeded from the image. |
+| The demonstration still offers login or upload | Check `GET /api/config`; the backend is authoritative. Confirm `DEMO_MODE=true` and redeploy the frontend. |
 
 ### Rollback
 
 - Use the Render dashboard to roll back to a previous successful deploy. This
-  restores the previous image/build; the disk contents remain.
+  restores the previous image/build. Any ephemeral `/tmp` data is discarded and
+  rebuilt from whichever image is active.
 - Additive schema changes are backward-compatible with older application
-  versions. Do not delete the database to roll back.
-- If data is corrupted, restore the database and uploads together from a
-  matched backup, then verify in an isolated location before switching over.
-- Render disk snapshots are a last resort. Restore to a new service or disk and
-  verify before redirecting traffic. Disk snapshots are not a substitute for
-  tested logical backups.
+  versions. Do not delete a real database to roll back.
+- For the free demonstration, "restoring data" means redeploying the image that
+  contains the intended `backend/demo_data` bundle. There is no durable
+  database to restore.
+- Backup and restore scripts apply only to a disk-backed deployment. They are
+  not part of the free demonstration and are intentionally not used here.
 
 ## Testing
 
@@ -1225,11 +1185,27 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Phase 8 brought the suite to 114 tests. Phase 11B adds 22 deployment-preparation
-tests, for **136 backend tests** in total: 13 auth tests, 5 health regression
-tests, 18 catalogue/repository tests, 36 document tests, 24 processing tests,
-18 CORS/configuration tests, and 22 backup, SQLite pragma, production security,
-and catalogue-seeding tests.
+Phase 8 brought the suite to 114 tests. Phase 11B added 22 deployment-preparation
+tests, and Phase 13 adds 29 demo-mode tests, for **165 backend tests** in total:
+13 auth tests, 5 health regression tests, 18 catalogue/repository tests, 36
+document tests, 24 processing tests, 18 CORS/configuration tests, 22 backup,
+SQLite pragma, production security, and catalogue-seeding tests, and 29 demo
+configuration, seeding-safety, and route-enforcement tests.
+
+The 29 demo tests cover:
+
+- Demo mode forcing processing off, and refusing default database or upload
+  paths.
+- `GET /api/config` reporting the correct flags in normal and demo mode.
+- Accounts, registration, uploads, private libraries, contributions, admin
+  routes, processing status, reprocessing, pages, details, and deletion all
+  returning `503` in demo mode.
+- Anonymous download of an approved demo document succeeding, while non-demo,
+  private, and pending documents return `404`.
+- Normal mode still returning `401` for anonymous downloads.
+- Seeding the expected 3 branches, 6 subjects, and 8 documents, idempotent
+  re-seeding, refusing a database with real documents, failing safely on a
+  missing bundle, and requiring `DEMO_MODE=true`.
 
 The auth, health, and catalogue suites remain unchanged and act as regression
 coverage for earlier phases. They cover registration, login, tokens, and roles;
@@ -1294,8 +1270,12 @@ npm.cmd run build
 ```
 
 `npm run test` uses Node's built-in test runner for the extracted URL,
-pagination, search-link, and moderation-tab helpers. It does not require an
-additional test framework. The production build is written to `frontend/dist/`.
+pagination, search-link, moderation-tab, and demo-mode helpers. It does not
+require an additional test framework. The demo-mode tests cover the build-time
+hint, backend-authoritative feature flags, safe fallback while the API is
+unavailable, the narrow guest-download rule, and the unavailable message. The
+suite currently runs 25 tests. The production build is written to
+`frontend/dist/`.
 
 Manual browser verification for Phase 4B–4C used a temporary database and a
 backend on port `8001`, so the real development database was never touched. It
