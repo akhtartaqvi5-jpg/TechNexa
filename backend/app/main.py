@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.api.router import api_router
 from app.core.config import settings
 from app.database.base import init_db
+from app.services.demo_seed import prepare_demo_runtime, seed_demo_data
 from app.services.document_processor import (
     recover_interrupted_documents,
     shutdown_processing,
@@ -57,9 +58,21 @@ def _security_headers(app_env: str) -> dict[str, str]:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Create the database, recover queued work, and serve requests."""
+    """Create the database, seed demo content, and serve requests."""
+    if settings.demo_mode:
+        prepare_demo_runtime()
+
     init_db()
     recover_interrupted_documents()
+
+    if settings.demo_mode:
+        result = seed_demo_data()
+        logger.info(
+            "Demo mode is enabled. Runtime data is disposable and is rebuilt "
+            "from the image on every start (%s).",
+            result.summary(),
+        )
+
     yield
     shutdown_processing()
 

@@ -1,0 +1,54 @@
+{
+  "branches": [
+    {
+      "name": "Computer Science & Engineering",
+      "code": "CSE"
+    },
+    {
+      "name": "Electronics & Communication Engineering",
+      "code": "ECE"
+    },
+    {
+      "name": "Mechanical Engineering",
+      "code": "ME"
+    }
+  ],
+  "subjects": [
+    {
+      "name": "Data Structures",
+      "code": "CS301",
+      "branch_code": "CSE",
+      "semester": 3
+    },
+    {
+      "name": "Digital Logic Design",
+      "code": "CS302",
+      "branch_code": "CSE",
+      "semester": 3
+    },
+    {
+      "name": "Database Management Systems",
+      "code": "CS401",
+      "branch_code": "CSE",
+      "semester": 4
+    },
+    {
+      "name": "Signals and Systems",
+      "code": "EC301",
+      "branch_code": "ECE",
+      "semester": 3
+    },
+    {
+      "name": "Digital Communication",
+      "code": "EC401",
+      "branch_code": "ECE",
+      "semester": 4
+    },
+    {
+      "name": "Engineering Thermodynamics",
+      "code": "ME301",
+      "branch_code": "ME",
+      "semester": 3
+    }
+  ]
+}

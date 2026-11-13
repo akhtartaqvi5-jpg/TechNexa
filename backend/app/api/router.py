@@ -10,12 +10,14 @@ from app.api.routes import (
     branches,
     documents,
     health,
+    runtime_config,
     semesters,
     subjects,
 )
 
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(runtime_config.router)
 api_router.include_router(auth.router)
 api_router.include_router(branches.router)
 api_router.include_router(semesters.router)

@@ -147,6 +147,22 @@ def _upload_root() -> Path:
     return settings.uploads_dir.resolve()
 
 
+def ensure_uploads_dir() -> Path:
+    """Create the private upload root and return it.
+
+    Startup calls this so an empty uploads tree is a valid state for backups
+    and for demo seeding. A path that exists as a file is a configuration
+    error, not something to work around silently.
+    """
+    root = _upload_root()
+
+    if root.exists() and not root.is_dir():
+        raise RuntimeError(f"UPLOADS_DIR is not a directory: {root}")
+
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def build_storage_path(visibility: str, extension: str) -> str:
     """Return a generated path relative to the private upload root."""
     if visibility not in VISIBILITY_DIRECTORIES:

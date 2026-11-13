@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import require_admin
+from app.core.demo import blocked_in_demo
 from app.database.connection import get_db
 from app.models import Branch, Document, Semester, Subject
 from app.schemas.academic import (
@@ -23,7 +24,10 @@ from app.schemas.academic import (
 router = APIRouter(
     prefix="/admin",
     tags=["Admin catalogue"],
-    dependencies=[Depends(require_admin)],
+    dependencies=[
+        Depends(blocked_in_demo("Administration")),
+        Depends(require_admin),
+    ],
 )
 
 

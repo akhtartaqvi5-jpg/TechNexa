@@ -8,11 +8,13 @@ environment), and production startup fails if the secret is missing or weak.
 import logging
 import os
 import secrets
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +28,21 @@ APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
 
 DATA_DIR = BACKEND_DIR / "data"
 DEFAULT_DATABASE_URL = f"sqlite:///{(DATA_DIR / 'technexa.db').as_posix()}"
+DEFAULT_UPLOADS_DIR = (BACKEND_DIR / "uploads").resolve()
+DEMO_DATA_DIR = BACKEND_DIR / "demo_data"
+
+# Demo mode may write only to disposable storage. On Linux (including Render)
+# this is /tmp; the platform temporary directory is also accepted so the same
+# invariant is testable on Windows and macOS. The normal development database
+# and uploads directory are never allowed.
+DEMO_STORAGE_ROOTS = tuple(
+    dict.fromkeys(
+        (
+            Path("/tmp").resolve(),
+            Path(tempfile.gettempdir()).resolve(),
+        )
+    )
+)
 
 MIN_SECRET_LENGTH = 32
 INSECURE_SECRETS = {
@@ -112,7 +129,96 @@ def _load_uploads_dir() -> Path:
     raw_value = os.getenv("UPLOADS_DIR", "").strip()
     if raw_value:
         return Path(raw_value).expanduser().resolve()
-    return (BACKEND_DIR / "uploads").resolve()
+    return DEFAULT_UPLOADS_DIR
+
+
+def _load_demo_mode() -> bool:
+    """Return whether the read-only demonstration mode is enabled.
+
+    The default is ``False``. Demo mode can only be enabled by explicitly
+    setting ``DEMO_MODE=true``; a normal configuration never turns it on.
+    """
+    return _load_bool_env("DEMO_MODE", False)
+
+
+def _load_demo_data_dir() -> Path:
+    """Return the directory that contains the image-baked demo bundle."""
+    raw_value = os.getenv("DEMO_DATA_DIR", "").strip()
+    if raw_value:
+        return Path(raw_value).expanduser().resolve()
+    return DEMO_DATA_DIR
+
+
+def _demo_storage_root_label() -> str:
+    """Return a human-readable list of accepted disposable roots."""
+    return ", ".join(str(root) for root in DEMO_STORAGE_ROOTS)
+
+
+def _is_disposable_demo_path(path: Path) -> bool:
+    """Return whether ``path`` resolves inside an accepted disposable root."""
+    resolved = path.expanduser().resolve()
+    return any(resolved.is_relative_to(root) for root in DEMO_STORAGE_ROOTS)
+
+
+def _demo_database_path(database_url: str) -> Path:
+    """Return the on-disk SQLite path, rejecting anything else."""
+    try:
+        url = make_url(database_url)
+    except Exception as exc:
+        raise RuntimeError(
+            "DEMO_MODE requires a valid SQLite DATABASE_URL."
+        ) from exc
+
+    if url.drivername != "sqlite" and not url.drivername.startswith("sqlite+"):
+        raise RuntimeError(
+            "DEMO_MODE requires SQLite for its disposable database. "
+            "Use a path such as sqlite:////tmp/technexa-demo.db."
+        )
+
+    if not url.database or url.database == ":memory:":
+        raise RuntimeError(
+            "DEMO_MODE requires an on-disk SQLite DATABASE_URL under the "
+            f"disposable demo storage root ({_demo_storage_root_label()})."
+        )
+
+    return Path(url.database)
+
+
+def _validate_demo_settings(database_url: str, uploads_dir: Path) -> None:
+    """Reject demo mode unless it is pointed at disposable SQLite storage.
+
+    Demo mode recreates its data on every start. Requiring an explicit SQLite
+    database and upload directory under the disposable demo root prevents it
+    from being switched on against the normal development data by mistake.
+    """
+    explicit_database_url = os.getenv("DATABASE_URL", "").strip()
+    if not explicit_database_url or database_url == DEFAULT_DATABASE_URL:
+        raise RuntimeError(
+            "DEMO_MODE requires an explicit, non-default DATABASE_URL. "
+            "Use a disposable path such as sqlite:////tmp/technexa-demo.db."
+        )
+
+    database_path = _demo_database_path(database_url)
+    if not _is_disposable_demo_path(database_path):
+        raise RuntimeError(
+            "DEMO_MODE requires DATABASE_URL to resolve under the disposable "
+            f"demo storage root ({_demo_storage_root_label()}). "
+            "Use a path such as sqlite:////tmp/technexa-demo.db."
+        )
+
+    explicit_uploads_dir = os.getenv("UPLOADS_DIR", "").strip()
+    if not explicit_uploads_dir or uploads_dir == DEFAULT_UPLOADS_DIR:
+        raise RuntimeError(
+            "DEMO_MODE requires an explicit, non-default UPLOADS_DIR. "
+            "Use a disposable path such as /tmp/technexa-demo-uploads."
+        )
+
+    if not _is_disposable_demo_path(uploads_dir):
+        raise RuntimeError(
+            "DEMO_MODE requires UPLOADS_DIR to resolve under the disposable "
+            f"demo storage root ({_demo_storage_root_label()}). "
+            "Use a path such as /tmp/technexa-demo-uploads."
+        )
 
 
 def _validate_cors_origin(origin: str) -> str:
@@ -258,7 +364,12 @@ class Settings:
     access_token_expire_minutes: int = _load_token_expiry_minutes()
     max_upload_size_bytes: int = _load_max_upload_size_bytes()
     uploads_dir: Path = _load_uploads_dir()
-    processing_enabled: bool = _load_bool_env("PROCESSING_ENABLED", True)
+    demo_mode: bool = _load_demo_mode()
+    demo_data_dir: Path = _load_demo_data_dir()
+    # Demo mode is read-only: document processing is always disabled there.
+    processing_enabled: bool = (
+        _load_bool_env("PROCESSING_ENABLED", True) and not demo_mode
+    )
     processing_workers: int = _load_int_env("PROCESSING_WORKERS", 1, 1, 4)
     processing_max_pages: int = _load_int_env("PROCESSING_MAX_PAGES", 100, 1, 500)
     processing_min_text_chars: int = _load_int_env(
@@ -279,6 +390,15 @@ class Settings:
     )
     ocr_language: str = os.getenv("OCR_LANGUAGE", "eng").strip() or "eng"
     tesseract_cmd: str | None = _load_tesseract_cmd()
+
+    def __post_init__(self) -> None:
+        """Enforce the demo-mode invariants after all fields are loaded."""
+        if not self.demo_mode:
+            return
+
+        # Processing is never available in the read-only demonstration.
+        object.__setattr__(self, "processing_enabled", False)
+        _validate_demo_settings(self.database_url, self.uploads_dir)
 
 
 settings = Settings()

@@ -33,6 +33,7 @@ _COLUMNS: dict[str, dict[str, str]] = {
         "processing_error": "TEXT",
         "processed_at": "DATETIME",
         "page_count": "INTEGER",
+        "is_demo": "BOOLEAN NOT NULL DEFAULT 0",
     },
 }
 
@@ -52,6 +53,10 @@ _INDEXES: dict[str, str] = {
     "ix_documents_processing_status": (
         "CREATE INDEX IF NOT EXISTS ix_documents_processing_status "
         "ON documents (processing_status)"
+    ),
+    "ix_documents_is_demo": (
+        "CREATE INDEX IF NOT EXISTS ix_documents_is_demo "
+        "ON documents (is_demo)"
     ),
 }
 

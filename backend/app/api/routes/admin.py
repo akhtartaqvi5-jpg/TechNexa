@@ -7,9 +7,14 @@ This is not the Phase 4 admin dashboard; it exists so the reusable
 from fastapi import APIRouter, Depends
 
 from app.api.deps import require_admin
+from app.core.demo import blocked_in_demo
 from app.models import User
 
-router = APIRouter(prefix="/admin", tags=["Admin"])
+router = APIRouter(
+    prefix="/admin",
+    tags=["Admin"],
+    dependencies=[Depends(blocked_in_demo("Administration"))],
+)
 
 
 @router.get("/status", summary="Verify that the caller has admin access")

@@ -3,6 +3,7 @@
 Visibility rules:
 
 - Public: approved documents with ``shared`` or legacy ``public`` visibility.
+- Guests in demo mode: inline preview only for approved sample documents.
 - Authenticated students: approved shared downloads plus their own approved
   private documents.
 - Owners: inline preview of their own pending, approved, or rejected uploads.
@@ -35,6 +36,7 @@ from app.api.document_serializers import (
     to_public,
 )
 from app.core.config import settings
+from app.core.demo import blocked_in_demo
 from app.database.connection import get_db
 from app.models import Document, DocumentPage, Subject, User
 from app.schemas.documents import (
@@ -189,6 +191,10 @@ def _can_view(document: Document, current_user: User | None) -> bool:
     if current_user is not None and current_user.role == "admin":
         return True
     if document.status == PUBLIC_STATUS and document.visibility in PUBLIC_VISIBILITIES:
+        # Demo mode keeps public previews, but anonymous visitors may only
+        # preview the image-baked sample documents. Normal mode is unchanged.
+        if current_user is None and settings.demo_mode:
+            return document.is_demo
         return True
     if current_user is not None and document.owner_id == current_user.id:
         # Owners may inspect their own upload while it is pending or rejected.
@@ -198,15 +204,29 @@ def _can_view(document: Document, current_user: User | None) -> bool:
     return False
 
 
-def _can_download(document: Document, current_user: User) -> bool:
-    if current_user.role == "admin":
-        return True
-    if document.status == PUBLIC_STATUS and document.visibility in PUBLIC_VISIBILITIES:
-        return True
+def _can_download(document: Document, current_user: User | None) -> bool:
+    if current_user is not None:
+        if current_user.role == "admin":
+            return True
+        if (
+            document.status == PUBLIC_STATUS
+            and document.visibility in PUBLIC_VISIBILITIES
+        ):
+            return True
+        return bool(
+            document.visibility == "private"
+            and document.status == PUBLIC_STATUS
+            and document.owner_id == current_user.id
+        )
+
+    # Guests may download only the image-baked sample PYQs, and only while the
+    # read-only demonstration is explicitly enabled. Every other document keeps
+    # the normal sign-in requirement.
     return bool(
-        document.visibility == "private"
+        settings.demo_mode
+        and document.is_demo
         and document.status == PUBLIC_STATUS
-        and document.owner_id == current_user.id
+        and document.visibility in PUBLIC_VISIBILITIES
     )
 
 
@@ -324,6 +344,7 @@ def list_documents(
     response_model=DocumentOwner,
     status_code=status.HTTP_201_CREATED,
     summary="Upload a shared or private document",
+    dependencies=[Depends(blocked_in_demo("Uploads"))],
 )
 async def upload_document(
     file: UploadFile = File(...),
@@ -441,6 +462,7 @@ async def upload_document(
     "/my-uploads",
     response_model=DocumentOwnerListResponse,
     summary="List the current student's shared contributions",
+    dependencies=[Depends(blocked_in_demo("Student contributions"))],
 )
 def my_uploads(
     page: int = Query(default=1, ge=1),
@@ -473,6 +495,7 @@ def my_uploads(
     "/my-library",
     response_model=DocumentOwnerListResponse,
     summary="List the current student's private library",
+    dependencies=[Depends(blocked_in_demo("The private library"))],
 )
 def my_library(
     page: int = Query(default=1, ge=1),
@@ -506,6 +529,7 @@ def my_library(
     "/{document_id}/processing-status",
     response_model=DocumentProcessingStatus,
     summary="Get extraction status for an owner or administrator",
+    dependencies=[Depends(blocked_in_demo("Document processing"))],
 )
 def get_processing_status(
     document_id: int,
@@ -523,6 +547,7 @@ def get_processing_status(
     "/{document_id}/pages",
     response_model=ExtractedPageListResponse,
     summary="Read extracted page text for an owner or administrator",
+    dependencies=[Depends(blocked_in_demo("Document processing"))],
 )
 def get_extracted_pages(
     document_id: int,
@@ -570,6 +595,7 @@ def get_extracted_pages(
     "/{document_id}/reprocess",
     response_model=ReprocessResponse,
     summary="Re-run extraction for an owner or administrator",
+    dependencies=[Depends(blocked_in_demo("Document processing"))],
 )
 def reprocess_document(
     document_id: int,
@@ -629,6 +655,7 @@ def get_document(
     "/{document_id}/details",
     response_model=DocumentOwner,
     summary="Get owner or admin metadata for one document",
+    dependencies=[Depends(blocked_in_demo("Owner document details"))],
 )
 def get_document_details(
     document_id: int,
@@ -666,9 +693,19 @@ def view_document(
 )
 def download_document(
     document_id: int,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> FileResponse:
+    # Outside demo mode, downloads keep the original sign-in requirement and
+    # response. Only the read-only demonstration permits anonymous downloads,
+    # and only for its own approved sample documents.
+    if current_user is None and not settings.demo_mode:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     document = db.scalar(document_query().where(Document.id == document_id))
     if document is None or not _can_download(document, current_user):
         raise _not_found()
@@ -680,6 +717,7 @@ def download_document(
     "/{document_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Soft-delete one of the current student's private documents",
+    dependencies=[Depends(blocked_in_demo("Document deletion"))],
 )
 def delete_private_document(
     document_id: int,

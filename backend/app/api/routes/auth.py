@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.demo import blocked_in_demo
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
     create_access_token,
@@ -38,6 +39,7 @@ def _invalid_credentials() -> HTTPException:
     response_model=UserPublic,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new student account",
+    dependencies=[Depends(blocked_in_demo("Student accounts"))],
 )
 def register(
     payload: RegisterRequest,
@@ -78,6 +80,7 @@ def register(
     "/login",
     response_model=LoginResponse,
     summary="Authenticate and receive a JWT access token",
+    dependencies=[Depends(blocked_in_demo("Student accounts"))],
 )
 def login(
     payload: LoginRequest,

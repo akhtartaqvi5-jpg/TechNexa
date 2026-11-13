@@ -41,6 +41,7 @@ class DocumentPublic(BaseModel):
     description: str | None
     mime_type: str | None
     uploaded_at: datetime
+    is_demo: bool = False
     subject: DocumentSubject | None
     branch: BranchSummary | None
     semester: SemesterPublic | None
@@ -71,6 +72,7 @@ class DocumentOwner(BaseModel):
     approved_at: datetime | None
     moderation_reason: str | None
     owner_id: int
+    is_demo: bool = False
     processing_status: ProcessingStatus
     processing_error: str | None
     processed_at: datetime | None

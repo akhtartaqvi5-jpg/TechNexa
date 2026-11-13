@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
 from app.api.document_serializers import document_query, to_admin
+from app.core.demo import blocked_in_demo
 from app.database.base import utc_now
 from app.database.connection import get_db
 from app.models import Document, DocumentModerationLog, User
@@ -23,7 +24,10 @@ from app.services.document_storage import resolve_stored_file
 router = APIRouter(
     prefix="/admin/documents",
     tags=["Admin documents"],
-    dependencies=[Depends(require_admin)],
+    dependencies=[
+        Depends(blocked_in_demo("Administration")),
+        Depends(require_admin),
+    ],
 )
 
 MODERATED_VISIBILITIES = ("shared", "public")

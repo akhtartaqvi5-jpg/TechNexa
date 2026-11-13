@@ -1,0 +1,92 @@
+{
+  "documents": [
+    {
+      "title": "Data Structures — End-Semester Sample Paper 2023",
+      "file": "cse-cs301-2023.pdf",
+      "branch_code": "CSE",
+      "subject_code": "CS301",
+      "semester": 3,
+      "exam_year": 2023,
+      "document_type": "pyq",
+      "unit": "Units 1-5",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    },
+    {
+      "title": "Data Structures — End-Semester Sample Paper 2022",
+      "file": "cse-cs301-2022.pdf",
+      "branch_code": "CSE",
+      "subject_code": "CS301",
+      "semester": 3,
+      "exam_year": 2022,
+      "document_type": "pyq",
+      "unit": "Units 1-5",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    },
+    {
+      "title": "Digital Logic Design — End-Semester Sample Paper 2023",
+      "file": "cse-cs302-2023.pdf",
+      "branch_code": "CSE",
+      "subject_code": "CS302",
+      "semester": 3,
+      "exam_year": 2023,
+      "document_type": "pyq",
+      "unit": "Units 1-4",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    },
+    {
+      "title": "Database Management Systems — End-Semester Sample Paper 2023",
+      "file": "cse-cs401-2023.pdf",
+      "branch_code": "CSE",
+      "subject_code": "CS401",
+      "semester": 4,
+      "exam_year": 2023,
+      "document_type": "pyq",
+      "unit": "Units 1-5",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    },
+    {
+      "title": "Signals and Systems — End-Semester Sample Paper 2022",
+      "file": "ece-ec301-2022.pdf",
+      "branch_code": "ECE",
+      "subject_code": "EC301",
+      "semester": 3,
+      "exam_year": 2022,
+      "document_type": "pyq",
+      "unit": "Units 1-5",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    },
+    {
+      "title": "Digital Communication — End-Semester Sample Paper 2023",
+      "file": "ece-ec401-2023.pdf",
+      "branch_code": "ECE",
+      "subject_code": "EC401",
+      "semester": 4,
+      "exam_year": 2023,
+      "document_type": "pyq",
+      "unit": "Units 1-5",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    },
+    {
+      "title": "Engineering Thermodynamics — End-Semester Sample Paper 2022",
+      "file": "me-me301-2022.pdf",
+      "branch_code": "ME",
+      "subject_code": "ME301",
+      "semester": 3,
+      "exam_year": 2022,
+      "document_type": "pyq",
+      "unit": "Units 1-4",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    },
+    {
+      "title": "Engineering Thermodynamics — End-Semester Sample Paper 2023",
+      "file": "me-me301-2023.pdf",
+      "branch_code": "ME",
+      "subject_code": "ME301",
+      "semester": 3,
+      "exam_year": 2023,
+      "document_type": "pyq",
+      "unit": "Units 1-4",
+      "description": "Synthetic sample content created for the TechNexa demonstration. Not a real examination paper."
+    }
+  ]
+}
