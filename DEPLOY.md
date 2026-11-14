@@ -45,18 +45,31 @@ Either provider works. Both are free and do not expire.
 3. Choose **Session pooler** (port `5432`) and copy the URI. It looks like
    `postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`.
 
-**Neon:**
+**Neon (already provisioned for this project):**
 
-1. Sign in at <https://neon.tech> and create a project.
-2. Copy the connection string from the dashboard. It looks like
+A Neon project named `TechNexa` already exists in the `Akhtar` organization,
+region **AWS Asia Pacific (Singapore)** (`aws-ap-southeast-1`). Its schema,
+catalogue, and database storage have been verified.
+
+1. Sign in at <https://console.neon.tech> and open the `TechNexa` project.
+2. Open **Connect** (or **Dashboard → Connection string**) and copy the
+   **direct** connection string. It looks like
    `postgresql://<user>:<password>@<host>/<database>?sslmode=require`.
+3. Paste it into Render as `DATABASE_URL` (step 2). Never commit it.
+
+To create a different project instead, sign in at <https://neon.tech>, create
+one, and copy its connection string the same way.
 
 Use a **direct or session** connection string, not a transaction pooler. The
 app rewrites `postgres://` and `postgresql://` to the `psycopg` driver itself.
 
 ## 2. Configure the backend service
 
-Render dashboard → `technexa-api` → **Environment** → add or update:
+`render.yaml` already declares the full-mode environment below. On a Blueprint
+sync Render prompts for the `sync: false` secrets (`DATABASE_URL`,
+`ADMIN_EMAIL`, `ADMIN_PASSWORD`). If the services were created manually,
+instead open Render dashboard → `technexa-api` → **Environment** and add or
+update:
 
 | Key | Value |
 | --- | --- |
@@ -235,9 +248,12 @@ every start. Do not attach a disk and do not scale past one instance.
 - Database storage round-trip: bytes stored in `document_files`, read back,
   materialised for processing, and deleted.
 - Postgres DDL for every table compiles with the `postgresql` dialect.
+- **Live Neon connection** (project `TechNexa`, `aws-ap-southeast-1`): the
+  schema was created, semesters 1–8 plus 3 branches and 6 subjects were seeded,
+  and the database storage round-trip passed against the real database.
 - Frontend production build: `npm ci` lockfile in sync; `tsc -b && vite build`
   succeeds.
 - `psycopg-binary` publishes a `cp314` manylinux wheel for Python 3.14.
 
-Not verified: a live Postgres connection and a Render build from this commit.
-Check the Render logs on the first full-mode deploy.
+Not verified: a Render build from this commit. Check the Render logs on the
+first full-mode deploy.
