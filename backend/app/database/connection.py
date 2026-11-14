@@ -21,6 +21,9 @@ engine = create_engine(
     settings.database_url,
     # SQLite connections are used by FastAPI's thread pool.
     connect_args={"check_same_thread": False} if _is_sqlite else {},
+    # Hosted Postgres (Neon, Supabase, Render) drops idle connections. A
+    # pre-ping replaces a dead connection instead of failing the request.
+    pool_pre_ping=not _is_sqlite,
     echo=False,
 )
 

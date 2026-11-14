@@ -9,10 +9,11 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
-    text,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -53,7 +54,7 @@ class Document(Base):
         Boolean,
         nullable=False,
         default=False,
-        server_default=text("0"),
+        server_default=false(),
         index=True,
     )
     file_path: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)
@@ -218,4 +219,36 @@ class DocumentModerationLog(Base):
         return (
             f"DocumentModerationLog(id={self.id!r}, "
             f"document_id={self.document_id!r}, new_status={self.new_status!r})"
+        )
+
+
+class DocumentFile(Base):
+    """Stored bytes for a document when ``STORAGE_BACKEND=database``.
+
+    A free Render web service cannot attach a persistent disk, so uploads are
+    kept in Postgres instead of the local filesystem. Rows are keyed by the
+    same generated ``Document.file_path`` value used by the local backend, so
+    switching backends never requires rewriting document metadata.
+
+    Files are written before their ``Document`` row exists and are removed on
+    delete, so this table deliberately has no foreign key to ``documents``.
+    """
+
+    __tablename__ = "document_files"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    storage_path: Mapped[str] = mapped_column(
+        String(500), nullable=False, unique=True, index=True
+    )
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    size: Mapped[int] = mapped_column(nullable=False)
+    sha256_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"DocumentFile(id={self.id!r}, storage_path={self.storage_path!r}, "
+            f"size={self.size!r})"
         )

@@ -31,6 +31,12 @@ DEFAULT_DATABASE_URL = f"sqlite:///{(DATA_DIR / 'technexa.db').as_posix()}"
 DEFAULT_UPLOADS_DIR = (BACKEND_DIR / "uploads").resolve()
 DEMO_DATA_DIR = BACKEND_DIR / "demo_data"
 
+# Where uploaded files live. ``local`` writes to UPLOADS_DIR (the default and
+# the only option on a disk-backed deployment). ``database`` stores the bytes
+# in Postgres, which lets a free Render web service (no persistent disk) keep
+# uploads across restarts and redeploys.
+STORAGE_BACKENDS = ("local", "database")
+
 # Demo mode may write only to disposable storage. On Linux (including Render)
 # this is /tmp; the platform temporary directory is also accepted so the same
 # invariant is testable on Windows and macOS. The normal development database
@@ -130,6 +136,51 @@ def _load_uploads_dir() -> Path:
     if raw_value:
         return Path(raw_value).expanduser().resolve()
     return DEFAULT_UPLOADS_DIR
+
+
+def _load_database_url() -> str:
+    """Read DATABASE_URL and normalise hosted-Postgres spellings.
+
+    Render, Neon, and Supabase all hand out ``postgres://`` or
+    ``postgresql://`` URLs. SQLAlchemy needs the explicit psycopg (v3) driver
+    name, so the scheme is rewritten here instead of asking the operator to
+    edit the provider's connection string by hand.
+    """
+    raw_value = os.getenv("DATABASE_URL", "").strip()
+    if not raw_value:
+        return DEFAULT_DATABASE_URL
+
+    if raw_value.startswith("postgres://"):
+        raw_value = "postgresql://" + raw_value[len("postgres://") :]
+
+    if raw_value.startswith("postgresql://"):
+        raw_value = "postgresql+psycopg://" + raw_value[len("postgresql://") :]
+
+    return raw_value
+
+
+def _load_storage_backend() -> str:
+    """Return where uploaded files are stored: ``local`` or ``database``."""
+    raw_value = os.getenv("STORAGE_BACKEND", "local").strip().lower()
+    if raw_value not in STORAGE_BACKENDS:
+        raise RuntimeError(
+            "STORAGE_BACKEND must be 'local' or 'database'."
+        )
+    return raw_value
+
+
+def _load_optional_env(name: str) -> str | None:
+    """Return a trimmed environment value, or ``None`` when it is empty."""
+    value = os.getenv(name, "").strip()
+    return value or None
+
+
+def _load_seed_catalogue_file() -> Path | None:
+    """Return an optional JSON catalogue used for first-run seeding."""
+    raw_value = os.getenv("SEED_CATALOGUE_FILE", "").strip()
+    if not raw_value:
+        return None
+    return Path(raw_value).expanduser().resolve()
 
 
 def _load_demo_mode() -> bool:
@@ -358,14 +409,22 @@ class Settings:
     app_version: str = "0.6.0"
     app_env: str = APP_ENV
     api_prefix: str = "/api"
-    database_url: str = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
+    database_url: str = _load_database_url()
     cors_origins: tuple[str, ...] = _load_cors_origins()
     jwt_secret_key: str = _load_jwt_secret()
     access_token_expire_minutes: int = _load_token_expiry_minutes()
     max_upload_size_bytes: int = _load_max_upload_size_bytes()
     uploads_dir: Path = _load_uploads_dir()
+    storage_backend: str = _load_storage_backend()
     demo_mode: bool = _load_demo_mode()
     demo_data_dir: Path = _load_demo_data_dir()
+    # Full deployments have no Shell on the free plan, so the first run can
+    # provision itself from environment variables instead.
+    seed_catalogue: bool = _load_bool_env("SEED_CATALOGUE", False)
+    seed_catalogue_file: Path | None = _load_seed_catalogue_file()
+    admin_email: str | None = _load_optional_env("ADMIN_EMAIL")
+    admin_password: str | None = _load_optional_env("ADMIN_PASSWORD")
+    admin_name: str = os.getenv("ADMIN_NAME", "TechNexa Admin").strip() or "TechNexa Admin"
     # Demo mode is read-only: document processing is always disabled there.
     processing_enabled: bool = (
         _load_bool_env("PROCESSING_ENABLED", True) and not demo_mode
@@ -392,12 +451,29 @@ class Settings:
     tesseract_cmd: str | None = _load_tesseract_cmd()
 
     def __post_init__(self) -> None:
-        """Enforce the demo-mode invariants after all fields are loaded."""
+        """Enforce cross-field invariants after all fields are loaded."""
+        if (self.admin_email is None) != (self.admin_password is None):
+            raise RuntimeError(
+                "ADMIN_EMAIL and ADMIN_PASSWORD must be set together."
+            )
+
+        if self.admin_password is not None and len(self.admin_password) < 8:
+            raise RuntimeError(
+                "ADMIN_PASSWORD must be at least 8 characters long."
+            )
+
         if not self.demo_mode:
             return
 
         # Processing is never available in the read-only demonstration.
         object.__setattr__(self, "processing_enabled", False)
+
+        if self.storage_backend != "local":
+            raise RuntimeError(
+                "DEMO_MODE requires STORAGE_BACKEND=local because the demo "
+                "rebuilds disposable files on every start."
+            )
+
         _validate_demo_settings(self.database_url, self.uploads_dir)
 
 

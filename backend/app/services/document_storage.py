@@ -1,13 +1,24 @@
 """Private document storage and upload validation.
 
-Physical files are written below ``settings.uploads_dir`` using generated names.
-The original filename is metadata only and is never used as a path component.
+Two backends are supported:
+
+- ``local`` (default): physical files are written below ``settings.uploads_dir``
+  using generated names. This is the disk-backed deployment mode.
+- ``database``: the bytes are stored in the ``document_files`` table. This lets
+  a free Render web service, which cannot attach a persistent disk, keep
+  uploads across restarts and redeploys.
+
+In both cases the original filename is metadata only and is never used as a
+path component.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -143,8 +154,25 @@ def validate_upload(
     )
 
 
+def _uses_database_backend() -> bool:
+    """Return whether uploads are stored in the database."""
+    return settings.storage_backend == "database"
+
+
 def _upload_root() -> Path:
     return settings.uploads_dir.resolve()
+
+
+def _safe_relative_path(relative_path: str | None) -> str:
+    """Validate a generated storage key and reject traversal attempts."""
+    if not relative_path:
+        raise FileNotFoundError("No file is associated with this document.")
+
+    candidate = Path(relative_path)
+    if candidate.is_absolute() or ".." in candidate.parts:
+        raise FileNotFoundError("Document file is unavailable.")
+
+    return candidate.as_posix()
 
 
 def ensure_uploads_dir() -> Path:
@@ -152,9 +180,13 @@ def ensure_uploads_dir() -> Path:
 
     Startup calls this so an empty uploads tree is a valid state for backups
     and for demo seeding. A path that exists as a file is a configuration
-    error, not something to work around silently.
+    error, not something to work around silently. With the database backend
+    there is no local tree to create.
     """
     root = _upload_root()
+
+    if _uses_database_backend():
+        return root
 
     if root.exists() and not root.is_dir():
         raise RuntimeError(f"UPLOADS_DIR is not a directory: {root}")
@@ -173,10 +205,49 @@ def build_storage_path(visibility: str, extension: str) -> str:
     return f"{visibility}/{uuid4().hex}{extension}"
 
 
-def store_upload(relative_path: str, data: bytes) -> Path:
-    """Write bytes to a generated path, refusing to escape the upload root."""
+def _database_session():
+    """Create a short-lived session for a storage operation."""
+    from app.database.connection import SessionLocal
+
+    return SessionLocal()
+
+
+def _store_in_database(relative_path: str, data: bytes) -> None:
+    """Insert one file row, mirroring the local backend's exclusive create."""
+    from sqlalchemy import select
+
+    from app.models import DocumentFile
+
+    with _database_session() as db:
+        existing = db.scalar(
+            select(DocumentFile.id).where(
+                DocumentFile.storage_path == relative_path
+            )
+        )
+        if existing is not None:
+            raise FileExistsError(f"Storage key already exists: {relative_path}")
+
+        db.add(
+            DocumentFile(
+                storage_path=relative_path,
+                content=data,
+                size=len(data),
+                sha256_hash=hashlib.sha256(data).hexdigest(),
+            )
+        )
+        db.commit()
+
+
+def store_upload(relative_path: str, data: bytes) -> str:
+    """Store bytes under a generated key and return that key."""
+    key = _safe_relative_path(relative_path)
+
+    if _uses_database_backend():
+        _store_in_database(key, data)
+        return key
+
     root = _upload_root()
-    target = (root / relative_path).resolve()
+    target = (root / key).resolve()
 
     if not target.is_relative_to(root):
         raise UploadValidationError("Invalid storage path.")
@@ -186,16 +257,50 @@ def store_upload(relative_path: str, data: bytes) -> Path:
     with target.open("xb") as handle:
         handle.write(data)
 
-    return target
+    return key
+
+
+def read_stored_file(relative_path: str | None) -> bytes:
+    """Return the stored bytes for a document from either backend."""
+    key = _safe_relative_path(relative_path)
+
+    if _uses_database_backend():
+        from sqlalchemy import select
+
+        from app.models import DocumentFile
+
+        with _database_session() as db:
+            content = db.scalar(
+                select(DocumentFile.content).where(
+                    DocumentFile.storage_path == key
+                )
+            )
+
+        if content is None:
+            raise FileNotFoundError("Document file is unavailable.")
+
+        return bytes(content)
+
+    return resolve_stored_file(key).read_bytes()
 
 
 def resolve_stored_file(relative_path: str | None) -> Path:
-    """Resolve an existing stored file and reject traversal attempts."""
-    if not relative_path:
-        raise FileNotFoundError("No file is associated with this document.")
+    """Resolve an existing local file and reject traversal attempts.
+
+    Only the ``local`` backend has filesystem paths. Callers that must work
+    with both backends use :func:`read_stored_file` or
+    :func:`stored_file_path`.
+    """
+    key = _safe_relative_path(relative_path)
+
+    if _uses_database_backend():
+        raise RuntimeError(
+            "resolve_stored_file() is unavailable with STORAGE_BACKEND=database; "
+            "use read_stored_file() or stored_file_path()."
+        )
 
     root = _upload_root()
-    target = (root / relative_path).resolve()
+    target = (root / key).resolve()
 
     if not target.is_relative_to(root):
         raise FileNotFoundError("Document file is unavailable.")
@@ -205,13 +310,59 @@ def resolve_stored_file(relative_path: str | None) -> Path:
     return target
 
 
+@contextmanager
+def stored_file_path(relative_path: str | None) -> Iterator[Path]:
+    """Yield a readable path for a document, materialising database bytes.
+
+    The temporary file exists only for the duration of the ``with`` block and
+    is always removed afterwards.
+    """
+    if not _uses_database_backend():
+        yield resolve_stored_file(relative_path)
+        return
+
+    data = read_stored_file(relative_path)
+    suffix = Path(_safe_relative_path(relative_path)).suffix or ".bin"
+    handle = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+    temporary_path = Path(handle.name)
+
+    try:
+        with handle:
+            handle.write(data)
+        yield temporary_path
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
+
 def delete_stored_file(relative_path: str | None) -> None:
     """Best-effort removal of a stored file; never escapes the upload root."""
     if not relative_path:
         return
 
+    try:
+        key = _safe_relative_path(relative_path)
+    except FileNotFoundError:
+        return
+
+    if _uses_database_backend():
+        from sqlalchemy import delete
+        from sqlalchemy.exc import SQLAlchemyError
+
+        from app.models import DocumentFile
+
+        try:
+            with _database_session() as db:
+                db.execute(
+                    delete(DocumentFile).where(DocumentFile.storage_path == key)
+                )
+                db.commit()
+        except SQLAlchemyError:
+            # The database remains the source of truth; a stale row is harmless.
+            pass
+        return
+
     root = _upload_root()
-    target = (root / relative_path).resolve()
+    target = (root / key).resolve()
     if not target.is_relative_to(root):
         return
 

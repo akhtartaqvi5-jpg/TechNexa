@@ -17,6 +17,7 @@ from app.services.document_processor import (
     recover_interrupted_documents,
     shutdown_processing,
 )
+from app.services.provisioning import provision_runtime
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,12 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             "Demo mode is enabled. Runtime data is disposable and is rebuilt "
             "from the image on every start (%s).",
             result.summary(),
+        )
+    elif settings.seed_catalogue or settings.admin_email:
+        provisioned = provision_runtime()
+        logger.info(
+            "Startup provisioning complete (%s).",
+            provisioned.summary(),
         )
 
     yield

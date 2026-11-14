@@ -27,7 +27,7 @@ from app.core.config import settings
 from app.database.base import utc_now
 from app.database.connection import SessionLocal
 from app.models import Document, DocumentPage
-from app.services.document_storage import resolve_stored_file
+from app.services.document_storage import stored_file_path
 
 logger = logging.getLogger(__name__)
 
@@ -476,8 +476,8 @@ def process_document(document_id: int) -> None:
             if document is None:
                 return
 
-            path = resolve_stored_file(document.file_path)
-            batch = extract_document(path, document.mime_type)
+            with stored_file_path(document.file_path) as path:
+                batch = extract_document(path, document.mime_type)
 
             db.query(DocumentPage).filter(
                 DocumentPage.document_id == document_id

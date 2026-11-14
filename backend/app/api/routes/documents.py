@@ -23,12 +23,12 @@ from fastapi import (
     UploadFile,
     status,
 )
-from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user, get_optional_user
+from app.api.document_responses import document_file_response as _file_response
 from app.api.document_serializers import (
     document_query,
     public_document_query,
@@ -58,7 +58,6 @@ from app.services.document_storage import (
     UploadValidationError,
     build_storage_path,
     delete_stored_file,
-    resolve_stored_file,
     store_upload,
     validate_upload,
 )
@@ -257,29 +256,6 @@ def _processing_status(document: Document, db: Session) -> DocumentProcessingSta
         pages_needs_review=counts.get("needs_review", 0),
         pages_failed=counts.get("failed", 0),
         ocr_available=ocr_available(),
-    )
-
-
-def _file_response(document: Document, disposition: str) -> FileResponse:
-    try:
-        path = resolve_stored_file(document.file_path)
-    except FileNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="The document file is unavailable.",
-        ) from None
-
-    filename = document.original_filename or f"document-{document.id}"
-
-    return FileResponse(
-        path,
-        media_type=document.mime_type or "application/octet-stream",
-        filename=filename,
-        content_disposition_type=disposition,
-        headers={
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, no-store",
-        },
     )
 
 
@@ -679,7 +655,7 @@ def view_document(
     document_id: int,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     document = db.scalar(document_query().where(Document.id == document_id))
     if document is None or not _can_view(document, current_user):
         raise _not_found()
@@ -695,7 +671,7 @@ def download_document(
     document_id: int,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     # Outside demo mode, downloads keep the original sign-in requirement and
     # response. Only the read-only demonstration permits anonymous downloads,
     # and only for its own approved sample documents.

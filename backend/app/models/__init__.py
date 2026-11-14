@@ -7,6 +7,7 @@ from app.models.academic import Branch, Semester, Subject
 from app.models.document import (
     Document,
     DocumentChunk,
+    DocumentFile,
     DocumentModerationLog,
     DocumentPage,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "Branch",
     "Document",
     "DocumentChunk",
+    "DocumentFile",
     "DocumentModerationLog",
     "DocumentPage",
     "Semester",

@@ -260,9 +260,15 @@ The same applies to npm: use `npm.cmd` if `npm.ps1` is blocked.
 | `CORS_ORIGINS`               | Production yes  | localhost | Comma-separated exact frontend origins.      |
 | `JWT_SECRET_KEY`             | Production yes  | —         | Random signing secret, at least 32 chars.    |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`| No              | 60        | Access-token lifetime, 5–1440 minutes.       |
-| `DATABASE_URL`               | No              | SQLite    | Overrides the SQLite database location.      |
+| `DATABASE_URL`               | No              | SQLite    | Database location. Accepts SQLite or a hosted Postgres URI (`postgres://` and `postgresql://` are normalised to the psycopg driver). |
 | `MAX_UPLOAD_SIZE_MB`         | No              | 10        | Maximum upload size, 1–100 MB.               |
-| `UPLOADS_DIR`                | No              | `backend/uploads` | Private upload root, outside public static files. |
+| `UPLOADS_DIR`                | No              | `backend/uploads` | Private upload root, outside public static files. Ignored when `STORAGE_BACKEND=database`. |
+| `STORAGE_BACKEND`            | No              | `local`   | `local` writes uploads to `UPLOADS_DIR`; `database` stores them in Postgres, for hosts without a persistent disk. |
+| `SEED_CATALOGUE`             | No              | `false`   | Seed branches, subjects and semesters 1–8 on startup when the tables are empty. |
+| `SEED_CATALOGUE_FILE`        | No              | `backend/demo_data/catalogue.json` | JSON catalogue used by `SEED_CATALOGUE`. |
+| `ADMIN_EMAIL`                | No              | —         | Create (or promote) this account as an administrator on startup. Requires `ADMIN_PASSWORD`. |
+| `ADMIN_PASSWORD`             | No              | —         | Password for the bootstrap administrator, at least 8 characters. |
+| `ADMIN_NAME`                 | No              | `TechNexa Admin` | Display name for the bootstrap administrator. |
 | `DEMO_MODE`                  | No              | `false`   | Enable the read-only demonstration. Forces processing off and requires explicit non-default `DATABASE_URL` and `UPLOADS_DIR`. |
 | `DEMO_DATA_DIR`              | No              | `backend/demo_data` | Image-baked sample catalogue and PDFs used to seed demo mode. |
 | `PROCESSING_ENABLED`         | No              | `true`    | Enable background text extraction.            |

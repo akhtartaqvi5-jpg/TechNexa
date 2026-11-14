@@ -27,6 +27,7 @@ RUN apt-get update \
         tesseract-ocr-eng \
         sqlite3 \
         gosu \
+        libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -21,3 +21,7 @@ python-multipart>=0.0.20,<1.0.0
 PyMuPDF>=1.24.14,<1.25
 Pillow>=11.0.0,<13.0.0
 pytesseract>=0.3.13,<1.0.0
+
+# Phase 14: hosted Postgres for deployments without a persistent disk.
+# The psycopg (v3) driver is used by SQLAlchemy's postgresql+psycopg dialect.
+psycopg[binary]>=3.2,<4.0

@@ -1,11 +1,11 @@
 """Admin document moderation, preview, and history endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
+from app.api.document_responses import document_file_response
 from app.api.document_serializers import document_query, to_admin
 from app.core.demo import blocked_in_demo
 from app.database.base import utc_now
@@ -19,7 +19,6 @@ from app.schemas.documents import (
     ModerationLogEntry,
     ModerationReasonRequest,
 )
-from app.services.document_storage import resolve_stored_file
 
 router = APIRouter(
     prefix="/admin/documents",
@@ -163,27 +162,9 @@ def get_document(
 def preview_document(
     document_id: int,
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     document = _document_or_404(db, document_id)
-
-    try:
-        path = resolve_stored_file(document.file_path)
-    except FileNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="The document file is unavailable.",
-        ) from None
-
-    return FileResponse(
-        path,
-        media_type=document.mime_type or "application/octet-stream",
-        filename=document.original_filename or f"document-{document.id}",
-        content_disposition_type="inline",
-        headers={
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, no-store",
-        },
-    )
+    return document_file_response(document, "inline")
 
 
 @router.post(
